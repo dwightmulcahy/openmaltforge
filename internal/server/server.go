@@ -165,6 +165,10 @@ func copyFile(src, dst string) error {
 
 // Handler renvoie le routeur HTTP.
 func (s *Server) Handler() http.Handler {
+	return localOnly(s.routes())
+}
+
+func (s *Server) routes() http.Handler {
 	mime.AddExtensionType(".js", "text/javascript")
 	mime.AddExtensionType(".css", "text/css")
 	mux := http.NewServeMux()
@@ -191,7 +195,7 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-cache")
 		files.ServeHTTP(w, r)
 	}))
-	return localOnly(mux)
+	return mux
 }
 
 // localOnly refuse les requêtes dont l'en-tête Host n'est pas local (protection contre le

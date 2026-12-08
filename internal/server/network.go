@@ -1,0 +1,84 @@
+package server
+
+import (
+	"crypto/sha256"
+	"crypto/subtle"
+	"errors"
+	"net"
+	"net/http"
+	"strings"
+)
+
+// NetworkOptions enables an explicit authenticated server behind a TLS proxy.
+// It is deliberately separate from the default desktop handler.
+type NetworkOptions struct {
+	AllowedHosts []string
+	Username     string
+	Password     string
+	MaxBodyBytes int64
+}
+
+func normalizeHost(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return strings.ToLower(strings.Trim(host, "[]"))
+}
+
+// NetworkHandler validates configuration before accepting requests.
+// The reverse proxy must terminate TLS; forwarded headers are not trusted.
+func (s *Server) NetworkHandler(options NetworkOptions) (http.Handler, error) {
+	if options.Username == "" || strings.Contains(options.Username, ":") || len(options.Password) < 16 {
+		return nil, errors.New("network mode requires a username and password of at least 16 bytes")
+	}
+	if options.MaxBodyBytes <= 0 || options.MaxBodyBytes > maxBody {
+		return nil, errors.New("network mode requires a positive bounded request size")
+	}
+	hosts := make(map[string]bool)
+	for _, raw := range options.AllowedHosts {
+		h := strings.ToLower(strings.TrimSpace(raw))
+		// Configured hosts are hostnames or IP literals, never host:port pairs.
+		if strings.HasPrefix(h, "[") && strings.HasSuffix(h, "]") {
+			h = h[1 : len(h)-1]
+			if net.ParseIP(h) == nil { return nil, errors.New("invalid allowed host") }
+		}
+		if h == "" || strings.ContainsAny(h, "*/\\?#@[] \t\r\n") || (strings.Contains(h, ":") && net.ParseIP(h) == nil) {
+			return nil, errors.New("invalid allowed host")
+		}
+		hosts[h] = true
+	}
+	if len(hosts) == 0 {
+		return nil, errors.New("network mode requires an explicit allowed host")
+	}
+	userHash := sha256.Sum256([]byte(options.Username))
+	passHash := sha256.Sum256([]byte(options.Password))
+	next := s.routes()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if !hosts[normalizeHost(r.Host)] {
+			http.Error(w, "Forbidden host", http.StatusForbidden)
+			return
+		}
+		user, pass, ok := r.BasicAuth()
+		u := sha256.Sum256([]byte(user))
+		p := sha256.Sum256([]byte(pass))
+		valid := subtle.ConstantTimeCompare(u[:], userHash[:]) & subtle.ConstantTimeCompare(p[:], passHash[:])
+		if !ok || valid != 1 {
+			w.Header().Set("WWW-Authenticate", `Basic realm="OpenMaltForge", charset="UTF-8"`)
+			http.Error(w, "Authentication required", http.StatusUnauthorized)
+			return
+		}
+		// Server-side desktop actions and lifecycle controls are not remote APIs.
+		switch r.URL.Path {
+		case "/api/don", "/api/bye":
+			http.Error(w, "Unavailable in network mode", http.StatusForbidden)
+			return
+		}
+		if r.ContentLength > options.MaxBodyBytes {
+			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, options.MaxBodyBytes)
+		next.ServeHTTP(w, r)
+	}), nil
+}

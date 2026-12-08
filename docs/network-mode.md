@@ -1,0 +1,3 @@
+# Authenticated network mode (foundation)
+
+This PR adds an opt-in server handler with an explicit host allowlist, constant-time Basic authentication checks, bounded request bodies and disabled remote desktop-only operations. The existing desktop handler and listener are unchanged. This is not yet a deployable network mode: CLI configuration, TLS/reverse-proxy deployment, request timeouts, concurrent edit protection and browser/PDF authentication integration require follow-up PRs. Do not expose the existing desktop or container port to untrusted networks. Basic authentication must be transported over TLS; do not put credentials in URLs or logs. Existing API names and database schema are unchanged.
