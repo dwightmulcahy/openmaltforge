@@ -68,7 +68,7 @@ func TestGracefulDrain(t *testing.T) {
 	}()
 	select {
 	case <-started:
-	case <-time.After(3*time.Second):
+	case <-time.After(3 * time.Second):
 		close(release)
 		t.Fatal("request not started")
 	}
@@ -82,7 +82,7 @@ func TestGracefulDrain(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(6*time.Second):
+	case <-time.After(6 * time.Second):
 		t.Fatal("shutdown timed out")
 	}
 }
