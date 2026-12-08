@@ -21,6 +21,7 @@ import (
 
 	"openmaltforge/internal/config"
 	"openmaltforge/internal/desktop"
+	"openmaltforge/internal/logging"
 	"openmaltforge/internal/server"
 	"openmaltforge/web"
 )
@@ -76,6 +77,12 @@ func main() {
 		fmt.Println("OpenMaltForge", config.Version)
 		return
 	}
+	logger, err := logging.New(os.Stderr, os.Getenv("OPENMALTFORGE_LOG_LEVEL"))
+	if err != nil {
+		fail(err.Error())
+	}
+	logger.Info("application_start", "version", config.Version, "headless", *noBrowser)
+	defer logger.Info("application_stop")
 	/* reprise de la base d’OpenBrew / BrewCraft seulement pour le dossier par défaut (pas avec --dossier, ni dans les tests) */
 	var legacy []string
 	dirSet := false
@@ -85,9 +92,11 @@ func main() {
 	}
 	srv, err := server.Open(*dir, web.FS, legacy...)
 	if err != nil {
+		logger.Error("database_open_failed")
 		fail("Impossible d'ouvrir la base de données : " + err.Error())
 	}
 	defer srv.Close()
+	logger.Info("database_opened", "legacy_imported", srv.Imported != "", "migration_backup_created", srv.Backup != "")
 	if srv.Imported != "" {
 		fmt.Println("Base reprise :", srv.Imported)
 	}
@@ -101,7 +110,7 @@ func main() {
 		}
 	}
 	appURL := fmt.Sprintf("http://localhost:%d/", ln.Addr().(*net.TCPAddr).Port)
-	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	hs := &http.Server{Handler: logging.Requests(logger, srv.Handler()), ReadHeaderTimeout: 10 * time.Second}
 	fmt.Println("OpenMaltForge", config.Version, "-", appURL)
 	fmt.Println("Base de données :", srv.Path())
 	if *noBrowser {
