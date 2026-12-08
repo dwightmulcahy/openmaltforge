@@ -55,7 +55,7 @@ func TestGracefulDrain(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() { done <- ServeUntilCanceled(ctx, hs, ln, 5*time.Second) }()
-	client := &http.Client{Timeout: 6*time.Second}
+	client := &http.Client{Timeout: 6 * time.Second}
 	response := make(chan int, 1)
 	go func() {
 		r, err := client.Get("http://" + ln.Addr().String())
