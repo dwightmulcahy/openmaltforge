@@ -101,6 +101,7 @@ const errs = [],
 async function newPage(url, { init, viewport } = {}) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1900, height: 1200 } });
   const page = await ctx.newPage();
+  if (process.env.OMF_JS_COVERAGE) await require('./coverage').attach(page, ctx);
   /* __sqlq(requête) : lignes d'une requête SQL sur le fichier de la base du serveur (lecture seule) */
   if (DIRS[url])
     await page.exposeFunction('__sqlq', async q => {
@@ -9215,6 +9216,7 @@ async function scenarioLancement() {
     console.log('  ERRS:', errs.slice(0, 3).join(' || ').slice(0, 600));
     console.log('  ✘ ERREUR DU TEST :', e.message.split('\n')[0], (e.stack || '').split('\n').slice(1, 4).join(' | '));
   }
+  if (process.env.OMF_JS_COVERAGE) await require('./coverage').finish();
   await browser.close();
   console.log(`\n${total - fails}/${total} tests réussis` + (fails ? ` — ${fails} ÉCHEC(S)` : ' ✔'));
   process.exit(fails ? 1 : 0);

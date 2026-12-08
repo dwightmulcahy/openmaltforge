@@ -49,6 +49,14 @@ jobs:
           node-version: '22'
       - run: find web/js -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: npm install --prefix dev/tests --no-audit --no-fund
+      - run: node --test dev/tests/coverage.test.js
       - run: node dev/tests/e2e.js
         env:
           CHROME: /usr/bin/google-chrome
+          OMF_JS_COVERAGE: js-coverage.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-javascript
+          path: js-coverage.json
+          if-no-files-found: warn
