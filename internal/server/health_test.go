@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -94,5 +95,59 @@ func TestServeListenerFailure(t *testing.T) {
 	ln.Close()
 	if err := ServeUntilCanceled(context.Background(), &http.Server{}, ln, time.Second); err == nil {
 		t.Fatal("expected listener error")
+	}
+}
+
+func TestGracefulShutdownTimeout(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	started, release := make(chan struct{}), make(chan struct{})
+	defer close(release)
+	hs := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-release
+	})}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- ServeUntilCanceled(ctx, hs, ln, 20*time.Millisecond) }()
+	go func() {
+		client := &http.Client{Timeout: time.Second}
+		resp, err := client.Get("http://" + ln.Addr().String())
+		if err == nil {
+			resp.Body.Close()
+		}
+	}()
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("request not started")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("expected shutdown deadline, got %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("shutdown did not finish")
+	}
+}
+
+func TestServeAlreadyClosed(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	hs := &http.Server{}
+	if err := hs.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := ServeUntilCanceled(context.Background(), hs, ln, time.Second); err != nil {
+		t.Fatal(err)
 	}
 }
