@@ -40,7 +40,9 @@ func (s *Server) NetworkHandler(options NetworkOptions) (http.Handler, error) {
 		// Configured hosts are hostnames or IP literals, never host:port pairs.
 		if strings.HasPrefix(h, "[") && strings.HasSuffix(h, "]") {
 			h = h[1 : len(h)-1]
-			if net.ParseIP(h) == nil { return nil, errors.New("invalid allowed host") }
+			if net.ParseIP(h) == nil {
+				return nil, errors.New("invalid allowed host")
+			}
 		}
 		if h == "" || strings.ContainsAny(h, "*/\\?#@[] \t\r\n") || (strings.Contains(h, ":") && net.ParseIP(h) == nil) {
 			return nil, errors.New("invalid allowed host")
