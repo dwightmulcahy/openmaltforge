@@ -11,12 +11,15 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"openmaltforge/internal/config"
@@ -114,7 +117,9 @@ func main() {
 	fmt.Println("OpenMaltForge", config.Version, "-", appURL)
 	fmt.Println("Base de données :", srv.Path())
 	if *noBrowser {
-		if err := hs.Serve(ln); err != nil {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := server.ServeUntilCanceled(ctx, hs, ln, 20*time.Second); err != nil {
 			fail(err.Error())
 		}
 		return
