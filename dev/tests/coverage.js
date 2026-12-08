@@ -17,18 +17,23 @@ function record(entries) {
     const source = fs.readFileSync(path.join(root, name), 'utf8');
     if (entry.source !== source) throw new Error('Coverage source mismatch: ' + name);
     if (!sources.has(name)) sources.set(name, []);
-    for (const range of entry.functions.flatMap(f => f.ranges)) {
-      // handled below with V8 innermost range semantics, not union of outer functions
-    }
-    const ranges = entry.functions.flatMap(f => f.ranges);
-    const boundaries = [...new Set(ranges.flatMap(r => [r.startOffset, r.endOffset]))].sort((a,b)=>a-b);
-    for (let i=1;i<boundaries.length;i++) {
-      const start=boundaries[i-1], end=boundaries[i];
-      const enclosing=ranges.filter(r=>r.startOffset<=start && r.endOffset>=end)
-        .sort((a,b)=>(a.endOffset-a.startOffset)-(b.endOffset-b.startOffset));
-      if (enclosing.length && enclosing[0].count>0) sources.get(name).push([start,end]);
-    }
+    sources.get(name).push(...executedRanges(entry.functions));
   }
+}
+
+// Playwright exposes raw V8 function ranges. A nested unexecuted block
+// overrides its executed parent; coverage from separate scripts is unioned later.
+function executedRanges(functions) {
+  const ranges = functions.flatMap(f => f.ranges);
+  const boundaries = [...new Set(ranges.flatMap(r => [r.startOffset, r.endOffset]))].sort((a,b)=>a-b);
+  const result = [];
+  for (let i=1;i<boundaries.length;i++) {
+    const start=boundaries[i-1], end=boundaries[i];
+    const enclosing=ranges.filter(r=>r.startOffset<=start && r.endOffset>=end)
+      .sort((a,b)=>(a.endOffset-a.startOffset)-(b.endOffset-b.startOffset));
+    if (enclosing.length && enclosing[0].count>0) result.push([start,end]);
+  }
+  return union(result);
 }
 
 async function attach(page, context) {
@@ -39,8 +44,11 @@ async function attach(page, context) {
   };
   pending.add(collect);
   context.close = async (...args) => {
-    if (pending.delete(collect)) await collect();
-    return close(...args);
+    try {
+      if (pending.delete(collect)) await collect();
+    } finally {
+      await close(...args);
+    }
   };
 }
 function union(ranges) {
@@ -68,4 +76,4 @@ async function finish() {
   const covered=Object.values(files).reduce((n,f)=>n+f.covered,0);
   console.log('JS source range coverage: '+(100*covered/total).toFixed(2)+'% ('+covered+'/'+total+')');
 }
-module.exports={attach,finish,union,record};
+module.exports={attach,finish,union,record,executedRanges};
