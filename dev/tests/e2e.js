@@ -7650,6 +7650,13 @@ async function scenarioServeur() {
       /* les bases d'essai sont retirées : la suite du scénario ne voit plus que openmaltforge.sqlite */
       ['Essai Vide.sqlite', 'Essai Plein.sqlite'].forEach(n => fs.rmSync(path.join(dir, n), { force: true }));
     }
+    // Switching databases reloads equipment settings, including the default five-minute autosave.
+    // Explicitly restore the immediate-save test precondition on the selected database.
+    await settle(page);
+    await page.evaluate(() => {
+      S.kv.equip.autoOn = true;
+      S.kv.equip.autoMin = 0;
+    });
     await page.fill('[data-e="vol"]', '27');
     {
       const vol = async () => {
