@@ -1,0 +1,27 @@
+name: Docker
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config -q
+      - run: docker compose -f compose.yaml -f compose.qnap.yaml config -q
+      - run: docker compose up -d --build --wait --wait-timeout 120
+      - run: |
+          curl -fsS http://localhost:8890/api/ping
+          curl -fsS http://localhost:8890/api/info
+          curl -fsS http://localhost:8890/ > /tmp/openmaltforge.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: invalid.example' http://localhost:8890/api/info)" = 403
+          docker compose exec -T openmaltforge test -f /data/openmaltforge.sqlite
+      - if: always()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

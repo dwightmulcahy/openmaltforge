@@ -1,0 +1,4 @@
+services:
+  openmaltforge:
+    volumes:
+      - /share/Data/config/openmaltforge:/data

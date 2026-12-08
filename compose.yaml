@@ -1,0 +1,24 @@
+services:
+  openmaltforge:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8890:8080"
+    volumes:
+      - brew-data:/data
+    environment:
+      TZ: America/Costa_Rica
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "5"
+volumes:
+  brew-data:

@@ -1,0 +1,9 @@
+.git
+.github
+.vscode
+**/node_modules
+**/coverage.out
+bin
+*.sqlite
+*.sqlite-*
+.env
