@@ -58,7 +58,7 @@ func TestGracefulDrain(t *testing.T) {
 	client := &http.Client{Timeout: 6*time.Second}
 	response := make(chan int, 1)
 	go func() {
-		r, err := client.Get("http://"+ln.Addr().String())
+		r, err := client.Get("http://" + ln.Addr().String())
 		if err != nil {
 			response <- 0
 			return
