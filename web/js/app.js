@@ -1934,9 +1934,23 @@ const rvFmt = v => String(+(+v).toFixed(2)).replace('.', ',');
   });
   document.addEventListener('click', hide, true);
 })();
+function radarRadius(keys, W, H) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = '11px sans-serif';
+  let radius = H / 2 - 28;
+  keys.forEach((key, i) => {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
+    const x = Math.abs(Math.cos(angle));
+    if (x < 0.05) return;
+    const label = HFR[key] || key.replace(/_/g, ' ');
+    const width = ctx.measureText(label + ' 5.0').width + 10;
+    radius = Math.min(radius, (W / 2 - width) / x - 9);
+  });
+  return Math.max(1, radius);
+}
 function radar(title, keys, vals, W, H, col) {
   const n = keys.length,
-    R = Math.min(W / 2 - 128, H / 2 - 28),
+    R = radarRadius(keys, W, H),
     cx = W / 2,
     cy = H / 2 + 6,
     id = 'rg' + title.replace(/\W/g, ''),
@@ -1970,7 +1984,7 @@ const RCOL = ['#8fd14f', '#F5D63D', '#4fc3f7', '#ff8a65', '#ce93d8'],
   RK = { malts: MA, hops: HA, yeasts: YA };
 function radarMulti(keys, series, W, H) {
   const n = keys.length,
-    R = Math.min(W / 2 - 128, H / 2 - 28),
+    R = radarRadius(keys, W, H),
     cx = W / 2,
     cy = H / 2 + 6,
     pt = (i, r) => {
@@ -2632,9 +2646,8 @@ function refresh() {
   fillCosts();
   updCart();
   fillWater();
-  const rcw = $('#radars').clientWidth,
-    rn = rcw > 900 ? 3 : rcw > 600 ? 2 : 1,
-    rw = Math.floor((rcw - 16 - 8 * (rn - 1)) / rn) - 2 || 400,
+  // Match the actual CSS grid tracks, including responsive breakpoints.
+  const rw = Math.max(1, Math.floor(parseFloat(getComputedStyle($('#radars')).gridTemplateColumns) || 400)),
     rh = 336;
   $('#radars').innerHTML =
     radar('Houblons', HA, aroma('hops', HA), rw, rh, '#8fd14f') +

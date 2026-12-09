@@ -266,6 +266,7 @@ svg .v {
   padding: 0 12px 8px;
 }
 .radars .panel {
+  min-width: 0;
   height: 360px;
   display: flex;
   flex-direction: column;
@@ -2236,8 +2237,7 @@ nav {
     grid-template-columns: 1fr;
   }
   .radars .panel {
-    height: auto;
-    min-height: 420px;
+    height: 360px;
   }
   .lblwrap {
     flex-direction: column;

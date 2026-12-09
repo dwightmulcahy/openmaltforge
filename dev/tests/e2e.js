@@ -5193,6 +5193,12 @@ check(
           poly = [...s.querySelectorAll('polygon.rg')].map(p => getComputedStyle(p).fill);
         return {
           w: b.width,
+          panelWidth: s.closest('.panel').getBoundingClientRect().width,
+          plotWidth: s.querySelector('polygon.rg.out').getBBox().width,
+          labelsFit: [...s.querySelectorAll('text.rl')].every(t => {
+            const b = t.getBBox();
+            return b.x >= -1 && b.x + b.width <= +s.getAttribute('width') + 1;
+          }),
           h: b.height,
           aw: +s.getAttribute('width'),
           ah: +s.getAttribute('height'),
@@ -5203,6 +5209,8 @@ check(
       });
     });
     check('3 radars', rd.length === 3);
+    check('Radar plots use available tile width without clipping labels', rd.every(r => r.plotWidth >= Math.min(r.w, r.h) * 0.48 && r.labelsFit), JSON.stringify(rd));
+    check('Recipe radars fill their actual grid panels', rd.every(r => Math.abs(r.w - r.panelWidth) < 3), JSON.stringify(rd));
     check(
       'radars à l’échelle 1:1 (police réellement 11 px)',
       rd.every(r => Math.abs(r.w - r.aw) < 1.5 && Math.abs(r.h - r.ah) < 1.5 && r.fs === '11px'),
