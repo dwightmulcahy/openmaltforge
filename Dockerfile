@@ -14,5 +14,5 @@ RUN chmod 755 /usr/local/bin/container-entrypoint
 USER 1000:100
 ENV OPENMALTFORGE_DIR=/data HOME=/data OPENMALTFORGE_BROWSER=/usr/bin/chromium
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD curl -fsS http://127.0.0.1:8765/api/ping || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD curl -fsS http://127.0.0.1:8765/readyz || exit 1
 ENTRYPOINT ["/usr/local/bin/container-entrypoint"]

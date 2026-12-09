@@ -172,6 +172,8 @@ func (s *Server) routes() http.Handler {
 	mime.AddExtensionType(".js", "text/javascript")
 	mime.AddExtensionType(".css", "text/css")
 	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", s.liveness)
+	mux.HandleFunc("/readyz", s.readiness)
 	mux.HandleFunc("/api/etat", s.etat)
 	mux.HandleFunc("/api/info", s.info)
 	mux.HandleFunc("/api/export", s.export)

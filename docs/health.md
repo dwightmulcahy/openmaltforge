@@ -1,0 +1,3 @@
+# Health monitoring and shutdown
+
+GET or HEAD /healthz returns 204 while the HTTP handler is responsive. /readyz returns 204 when the database can be pinged, or 503 if unavailable or busy; no database metadata is disclosed. Both retain the existing local host guard and do not modify the desktop heartbeat. Docker uses readiness for its healthcheck. The headless process handles SIGTERM and interrupt, attempts to drain HTTP requests for up to 20 seconds, then closes connections if required. Compose allows 30 seconds before forced termination. Desktop browser lifecycle behavior is unchanged. The container entrypoint retains its existing signal forwarding. Native QNAP shutdown and future authenticated network-mode integration are not yet validated.
