@@ -185,7 +185,7 @@ func TestServePDFWorkerConfiguration(t *testing.T) {
 	socket := filepath.Join(dir, "p.sock")
 	done := make(chan error, 1)
 	go func() { done <- ServePDFWorker(ctx, socket, filepath.Join(dir, "missing-browser")) }()
-	deadline := time.Now().Add(3*time.Second)
+	deadline := time.Now().Add(3 * time.Second)
 	for {
 		if st, err := os.Stat(socket); err == nil && st.Mode().Perm() == 0660 {
 			break
@@ -193,7 +193,7 @@ func TestServePDFWorkerConfiguration(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("worker socket did not become ready")
 		}
-		time.Sleep(10*time.Millisecond)
+		time.Sleep(10 * time.Millisecond)
 	}
 	if _, _, err := requestWorkerPDF(ctx, socket, []byte("<p>test</p>")); err == nil {
 		t.Fatal("missing browser unexpectedly rendered")
