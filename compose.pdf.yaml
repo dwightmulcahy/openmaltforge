@@ -1,0 +1,6 @@
+services:
+  openmaltforge:
+    environment:
+      OPENMALTFORGE_PDF_SOCKET: /run/omf-pdf/renderer.sock
+    volumes:
+      - ${OMF_PDF_SOCKET_DIR:?Set OMF_PDF_SOCKET_DIR to the dedicated renderer socket directory}:/run/omf-pdf:ro
