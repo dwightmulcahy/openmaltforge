@@ -14,6 +14,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -86,7 +87,13 @@ func main() {
 		quiet = true
 		fail(err.Error())
 	}
-	logger, err := logging.New(os.Stderr, os.Getenv("OPENMALTFORGE_LOG_LEVEL"))
+	var logOutput io.Writer = os.Stderr
+	if network != nil {
+		events := &logging.DiagnosticLog{}
+		logOutput = io.MultiWriter(os.Stderr, events)
+		network.Diagnostics = events.Handler(config.Version, time.Now(), filepath.IsAbs(os.Getenv("OPENMALTFORGE_PDF_SOCKET")))
+	}
+	logger, err := logging.New(logOutput, os.Getenv("OPENMALTFORGE_LOG_LEVEL"))
 	if err != nil {
 		fail(err.Error())
 	}
