@@ -21,6 +21,8 @@ jobs:
           curl -fsS http://localhost:8890/ > /tmp/openmaltforge.html
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: invalid.example' http://localhost:8890/api/info)" = 403
           docker compose exec -T openmaltforge test -f /data/openmaltforge.sqlite
+      - name: Verify PDF and persistent state across recreation
+        run: sh scripts/container-smoke.sh
       - if: always()
         run: docker compose logs
       - if: always()
