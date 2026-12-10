@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -57,7 +59,15 @@ func (s *Server) NetworkHandler(options NetworkOptions) (http.Handler, error) {
 	next := s.routes()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		if !hosts[normalizeHost(r.Host)] {
+		host := normalizeHost(r.Host)
+		// Minimal local health probes do not disclose application data or
+		// require placing credentials into container health-check commands.
+		if (host == "localhost" || host == "127.0.0.1" || host == "::1") &&
+			(r.URL.Path == "/healthz" || r.URL.Path == "/readyz") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if !hosts[host] {
 			http.Error(w, "Forbidden host", http.StatusForbidden)
 			return
 		}
@@ -72,8 +82,17 @@ func (s *Server) NetworkHandler(options NetworkOptions) (http.Handler, error) {
 		}
 		// Server-side desktop actions and lifecycle controls are not remote APIs.
 		switch r.URL.Path {
-		case "/api/don", "/api/bye":
+		case "/api/don", "/api/bye", "/api/import":
 			http.Error(w, "Unavailable in network mode", http.StatusForbidden)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/pdfsrc/") ||
+			(r.URL.Path == "/api/bases" && r.Method != http.MethodGet && r.Method != http.MethodHead) {
+			http.Error(w, "Unavailable in network mode", http.StatusForbidden)
+			return
+		}
+		if r.URL.Path == "/api/pdf" && !filepath.IsAbs(os.Getenv("OPENMALTFORGE_PDF_SOCKET")) {
+			http.Error(w, "Network PDF requires an isolated renderer", http.StatusServiceUnavailable)
 			return
 		}
 		if r.ContentLength > options.MaxBodyBytes {

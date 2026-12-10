@@ -16,7 +16,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 0' TERM INT
 i=0
-until curl -fsS http://127.0.0.1:8765/api/ping >/dev/null; do
+until curl -fsS http://127.0.0.1:8765/readyz >/dev/null; do
     kill -0 "$app" || exit 1
     i=$((i+1))
     [ "$i" -lt 30 ] || exit 1
