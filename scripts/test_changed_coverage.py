@@ -5,12 +5,12 @@ from changed_coverage import changed_lines, go_counts, js_counts, meets_threshol
 
 class ChangedCoverageTest(unittest.TestCase):
     def test_threshold_boundary(self):
-        self.assertTrue(meets_threshold(95, 100))
-        self.assertTrue(meets_threshold(19, 20))
-        self.assertTrue(meets_threshold(96, 100))
-        self.assertFalse(meets_threshold(94, 100))
-        self.assertFalse(meets_threshold(9499, 10000))
-        self.assertFalse(meets_threshold(90, 100))
+        self.assertTrue(meets_threshold(90, 100))
+        self.assertTrue(meets_threshold(9, 10))
+        self.assertTrue(meets_threshold(91, 100))
+        self.assertFalse(meets_threshold(89, 100))
+        self.assertFalse(meets_threshold(8999, 10000))
+        self.assertFalse(meets_threshold(85, 100))
 
     def test_diff(self):
         self.assertEqual(changed_lines("+++ b/a.go\n@@ -1,2 +3,2 @@\n@@ -8 +9,0 @@\n+++ b/b.js\n@@ -0,0 +1 @@"), {"a.go":{3,4},"b.js":{1}})

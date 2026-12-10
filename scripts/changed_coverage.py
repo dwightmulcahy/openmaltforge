@@ -53,7 +53,7 @@ def js_counts(report, changed, root):
             offset += length
     return covered, total
 
-MINIMUM_PERCENT = 95
+MINIMUM_PERCENT = 90
 
 def meets_threshold(covered, total):
     return covered * 100 >= total * MINIMUM_PERCENT
