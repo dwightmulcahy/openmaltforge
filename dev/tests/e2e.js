@@ -9204,6 +9204,71 @@ async function scenarioLancement() {
     srv.close ? srv.close() : srv.kill();
   }
 }
+async function scenarioDialogRegression() {
+  console.log('\n■ Dialog escaping and keyboard behavior');
+  const srv = await startStatic(freshCopy());
+  try {
+    const page = await newPage(srv.url, { init: FSA });
+    await openDb(page);
+    const results = await page.evaluate(async () => {
+      window.__bcManual = true;
+      const trigger = document.createElement('button');
+      trigger.textContent = 'Dialog trigger';
+      document.body.appendChild(trigger);
+      trigger.focus();
+      const literal = 'A" data-dialog-probe="yes <&>';
+      const prompt = bcPrompt('Literal <&>\nSecond line', {
+        value: literal, placeholder: literal, list: [literal], title: 'Dialog <&>'
+      });
+      const d = document.querySelector('.bcdlg');
+      const input = d.querySelector('.bcin');
+      const option = d.querySelector('option');
+      const safe = input.value === literal && input.placeholder === literal &&
+        option.value === literal && !d.querySelector('[data-dialog-probe]') &&
+        d.querySelector('p').textContent.includes('Literal <&>') &&
+        !!d.querySelector('p br') && d.querySelector('h4').textContent === 'Dialog <&>';
+      const focused = document.activeElement === input;
+      input.value = 'updated';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const accepted = (await prompt) === 'updated' && document.activeElement === trigger;
+      const confirm = bcAsk('Confirm?', { danger: true });
+      const cancel = document.querySelector('.bcdlg .no');
+      const safeFocus = document.activeElement === cancel;
+      cancel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      const cancelled = (await confirm) === false && document.activeElement === trigger;
+      let allowed = false;
+      const form = bcForm('Form', { body: '<textarea></textarea>', collect: () => allowed ? { ok: true } : undefined });
+      const modal = document.querySelector('.bcdlg');
+      const textarea = modal.querySelector('textarea');
+      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const textareaPreserved = modal.isConnected && document.activeElement === textarea;
+      modal.querySelector('.ok').click();
+      const invalidPreserved = modal.isConnected;
+      allowed = true;
+      modal.querySelector('.ok').click();
+      const collected = (await form).ok === true;
+      const backdrop = bcPrompt('Cancel by backdrop');
+      const bd = document.querySelector('.bcdlg');
+      bd.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      const backdropCancelled = (await backdrop) === null;
+      const alert = bcAlert('Alert');
+      const ad = document.querySelector('.bcdlg');
+      ad.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      const alertPreserved = ad.isConnected && !ad.querySelector('.no');
+      ad.querySelector('.ok').click();
+      await alert;
+      const cleaned = !document.querySelector('.bcdlg') && document.activeElement === trigger;
+      trigger.remove();
+      window.__bcManual = false;
+      return { safe, focused, accepted, safeFocus, cancelled, textareaPreserved,
+        invalidPreserved, collected, backdropCancelled, alertPreserved, cleaned };
+    });
+    for (const [name, ok] of Object.entries(results)) check('dialog: ' + name, ok);
+    await page.context().close();
+  } finally {
+    srv.close();
+  }
+}
 (async () => {
   const lint = spawnSync('node', ['--check', path.join(WEB, 'js/app.js')]);
   console.log('■ Syntaxe');
@@ -9219,6 +9284,7 @@ async function scenarioLancement() {
     await scenarioLegacy();
     await scenarioI18n();
     await scenarioLancement();
+    await scenarioDialogRegression();
   } catch (e) {
     fails++;
     console.log('  ERRS:', errs.slice(0, 3).join(' || ').slice(0, 600));
