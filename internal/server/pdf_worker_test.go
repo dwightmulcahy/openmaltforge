@@ -30,7 +30,7 @@ func TestPDFWorkerHandler(t *testing.T) {
 	})
 	for _, tc := range []struct {
 		name, method, path, contentType, body string
-		want int
+		want                                  int
 	}{
 		{"valid", "POST", "/render", "text/html", "recipe", 200},
 		{"unknown", "POST", "/other", "text/html", "", 404},
@@ -204,5 +204,18 @@ func TestServePDFWorkerConfiguration(t *testing.T) {
 	cancel()
 	if err := <-done; err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRenderWorkerPDFWithChromium(t *testing.T) {
+	browser := PdfBrowser()
+	if browser == "" {
+		t.Skip("Chromium not installed")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	b, _, err := renderWorkerPDF(ctx, browser, []byte("<!doctype html><h1>Worker recipe</h1>"))
+	if err != nil || !validPDF(b) {
+		t.Fatalf("sandboxed renderer failed: %v", err)
 	}
 }
