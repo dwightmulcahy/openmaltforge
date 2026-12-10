@@ -196,12 +196,15 @@ func cdpPrintPDF(ctx context.Context, browser, prof, pageURL string) ([]byte, in
 		"about:blank")
 	hideWindow(cmd)
 	cmd.WaitDelay = 3 * time.Second
+	cmd.Stderr = os.Stderr
 	if err := cmd.Start(); err != nil {
 		return nil, 0, err
 	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
 	defer func() {
 		killTree(cmd)
-		cmd.Wait()
+		<-done
 	}()
 	var p string
 	for p == "" {
@@ -212,6 +215,9 @@ func cdpPrintPDF(ctx context.Context, browser, prof, pageURL string) ([]byte, in
 			}
 		}
 		select {
+		case err := <-done:
+			done <- err
+			return nil, 0, fmt.Errorf("headless browser exited before startup: %v", err)
 		case <-ctx.Done():
 			return nil, 0, errors.New("le navigateur sans fenêtre n'a pas démarré")
 		case <-time.After(100 * time.Millisecond):

@@ -1,5 +1,9 @@
 #!/bin/sh
 set -eu
+# Chromium needs writable runtime and cache directories under a read-only root.
+export XDG_RUNTIME_DIR=/tmp/omf-runtime XDG_CACHE_HOME=/tmp/omf-cache XDG_CONFIG_HOME=/tmp/omf-config
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME"
+chmod 700 "$XDG_RUNTIME_DIR"
 # Keep the upstream local-only Host guard intact. Only expose via host loopback.
 openmaltforge --no-browser --port 8765 --dossier /data &
 app=$!

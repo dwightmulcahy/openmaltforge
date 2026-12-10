@@ -58,6 +58,9 @@ func (s *Server) pdf(w http.ResponseWriter, r *http.Request) {
 
 // PDF produit le PDF d'une page HTML ; base = adresse du serveur (http://127.0.0.1:port).
 func (s *Server) PDF(ctx context.Context, base string, page []byte) ([]byte, int, error) {
+	if socket := os.Getenv("OPENMALTFORGE_PDF_SOCKET"); socket != "" {
+		return requestWorkerPDF(ctx, socket, page)
+	}
 	br := PdfBrowser()
 	if br == "" {
 		return nil, 0, errPasDeNavigateur
