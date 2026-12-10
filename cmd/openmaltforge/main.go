@@ -80,6 +80,12 @@ func main() {
 		fmt.Println("OpenMaltForge", config.Version)
 		return
 	}
+	network, err := networkOptions(*noBrowser)
+	if err != nil {
+		// Invalid network configuration is a headless startup error.
+		quiet = true
+		fail(err.Error())
+	}
 	logger, err := logging.New(os.Stderr, os.Getenv("OPENMALTFORGE_LOG_LEVEL"))
 	if err != nil {
 		fail(err.Error())
@@ -106,14 +112,31 @@ func main() {
 	if srv.Backup != "" {
 		fmt.Println("Sauvegarde avant migration :", srv.Backup)
 	}
+	handler := srv.Handler()
+	if network != nil {
+		handler, err = srv.NetworkHandler(*network)
+		if err != nil {
+			fail(err.Error())
+		}
+		logger.Info("authenticated_network_mode")
+	}
 	ln, err := net.Listen("tcp", "127.0.0.1:"+*port)
 	if err != nil {
+		if network != nil {
+			fail("Cannot bind the configured network-mode port")
+		}
 		if ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 			fail("Impossible de démarrer le serveur : " + err.Error())
 		}
 	}
 	appURL := fmt.Sprintf("http://localhost:%d/", ln.Addr().(*net.TCPAddr).Port)
-	hs := &http.Server{Handler: logging.Requests(logger, srv.Handler()), ReadHeaderTimeout: 10 * time.Second}
+	hs := &http.Server{Handler: logging.Requests(logger, handler), ReadHeaderTimeout: 10 * time.Second}
+	if network != nil {
+		hs.ReadTimeout = 30 * time.Second
+		hs.WriteTimeout = 90 * time.Second
+		hs.IdleTimeout = 30 * time.Second
+		hs.MaxHeaderBytes = 32 << 10
+	}
 	fmt.Println("OpenMaltForge", config.Version, "-", appURL)
 	fmt.Println("Base de données :", srv.Path())
 	if *noBrowser {

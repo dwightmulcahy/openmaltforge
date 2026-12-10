@@ -1,0 +1,13 @@
+# Optional, single-operator authenticated mode behind a trusted TLS proxy.
+services:
+  openmaltforge:
+    environment:
+      OPENMALTFORGE_NETWORK_MODE: "1"
+      OPENMALTFORGE_NETWORK_HOSTS: ${OPENMALTFORGE_NETWORK_HOSTS:?Set explicit host allowlist}
+      OPENMALTFORGE_NETWORK_USERNAME: ${OPENMALTFORGE_NETWORK_USERNAME:?Set admin username}
+      OPENMALTFORGE_NETWORK_PASSWORD_FILE: /run/secrets/omf_network_password
+    secrets:
+      - omf_network_password
+secrets:
+  omf_network_password:
+    file: ${OMF_NETWORK_PASSWORD_FILE:?Set path to the credential file}

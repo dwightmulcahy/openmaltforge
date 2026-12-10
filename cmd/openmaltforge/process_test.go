@@ -135,3 +135,97 @@ func TestCLIHeadlessPortFallbackAndShutdown(t *testing.T) {
 		t.Fatal("missing shutdown lifecycle event")
 	}
 }
+
+func TestAuthenticatedNetworkStartup(t *testing.T) {
+	password := "test-network-secret-123"
+	secret := filepath.Join(t.TempDir(), "password")
+	if err := os.WriteFile(secret, []byte(password), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("OPENMALTFORGE_NETWORK_MODE", "1")
+	t.Setenv("OPENMALTFORGE_NETWORK_USERNAME", "admin")
+	t.Setenv("OPENMALTFORGE_NETWORK_PASSWORD_FILE", secret)
+	t.Setenv("OPENMALTFORGE_NETWORK_HOSTS", "localhost")
+	t.Setenv("OPENMALTFORGE_LOG_LEVEL", "INFO")
+
+	origArgs, origFlags, origQuiet := os.Args, flag.CommandLine, quiet
+	origOut := os.Stdout
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	defer writer.Close()
+	defer func() {
+		os.Args, flag.CommandLine, quiet, os.Stdout = origArgs, origFlags, origQuiet, origOut
+	}()
+	os.Args = []string{"openmaltforge", "--no-browser", "--port", "0", "--dossier", t.TempDir()}
+	flag.CommandLine = flag.NewFlagSet("openmaltforge", flag.ExitOnError)
+	os.Stdout = writer
+	urls := make(chan string, 1)
+	go func() {
+		scan := bufio.NewScanner(reader)
+		for scan.Scan() {
+			if _, u, ok := strings.Cut(scan.Text(), " - http://localhost:"); ok {
+				urls <- "http://localhost:" + u
+			}
+		}
+	}()
+	exited := make(chan struct{})
+	go func() {
+		main()
+		close(exited)
+	}()
+	var base string
+	select {
+	case base = <-urls:
+	case <-exited:
+		t.Fatal("network server exited before startup")
+	case <-time.After(30 * time.Second):
+		t.Fatal("network server did not publish URL")
+	}
+	// Wait until the signal context is registered and the HTTP listener is serving.
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Get(base + "healthz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	defer func() {
+		if err := syscall.Kill(os.Getpid(), syscall.SIGTERM); err != nil {
+			t.Error(err)
+		}
+		select {
+		case <-exited:
+		case <-time.After(25 * time.Second):
+			t.Error("network server failed to shut down")
+		}
+	}()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("health returned %d", resp.StatusCode)
+	}
+	for _, tc := range []struct {
+		user, pass string
+		status     int
+	}{
+		{"", "", http.StatusUnauthorized},
+		{"admin", "wrong", http.StatusUnauthorized},
+		{"admin", password, http.StatusOK},
+	} {
+		req, err := http.NewRequest(http.MethodGet, base+"api/info", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.user != "" {
+			req.SetBasicAuth(tc.user, tc.pass)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != tc.status {
+			t.Errorf("GET /api/info = %d, want %d", resp.StatusCode, tc.status)
+		}
+	}
+}
