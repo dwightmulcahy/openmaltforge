@@ -8018,6 +8018,32 @@ async function scenarioI18n() {
         nav: [...document.querySelectorAll('#nav button')].map(x => x.textContent.trim()).join('|')
       }));
       check('langue par défaut d’une installation neuve : anglais (6.14.13)', en.lang === 'en' && !en.db && /Library/.test(en.nav) && !/Bibliothèque/.test(en.nav), JSON.stringify(en));
+      const apiErrors = await p0.evaluate(async () => {
+        const originalFetch = window.fetch;
+        const message = async (body, status) => {
+          window.fetch = async () => new Response(body, { status });
+          try { await api('/api/test'); return null; }
+          catch (err) { return err.message; }
+        };
+        try {
+          const english = await message('méthode non autorisée', 405);
+          const detail = await message('lecture de la base : disk offline', 500);
+          const fallback = await message('', 503);
+          const unknown = await message('unrecognized diagnostic', 500);
+          setLang('fr');
+          const french = await message('méthode non autorisée', 405);
+          setLang('en');
+          window.fetch = async () => new Response('ok', { status: 200 });
+          const success = await (await api('/api/test')).text();
+          return { english, detail, fallback, unknown, french, success };
+        } finally { window.fetch = originalFetch; }
+      });
+      check('API errors follow selected language and preserve diagnostic details',
+        apiErrors.english === "Method not allowed" &&
+        apiErrors.detail === "Database read failed: disk offline" &&
+        apiErrors.fallback === "HTTP error 503" &&
+        apiErrors.unknown === 'unrecognized diagnostic' &&
+        apiErrors.french === 'méthode non autorisée' && apiErrors.success === 'ok', JSON.stringify(apiErrors));
       await p0.context().close();
     }
     const page = await newPage(srv.url, { init: FSA });
