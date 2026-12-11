@@ -9217,6 +9217,11 @@ async function scenarioLancement() {
     srv = await startStatic(dir);
   try {
     const page = await newPage(srv.url, { init: FSA });
+    const pdf = await page.evaluate(require('./pdf-pages'));
+    const assert = require('node:assert/strict');
+    assert.deepEqual(pdf.normal, [['Brew', 'AB'], ['ABCDÉ']]);
+    assert.deepEqual(pdf.cyclic, [['ABCDÉ'], ['Brew', 'AB']]);
+    assert.deepEqual(pdf.rejected, [true, true, true]);
     await openDb(page);
     await page.evaluate(() => show('params'));
     await wait(300);

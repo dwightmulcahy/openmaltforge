@@ -203,16 +203,19 @@ function pdfPagesList(D) {
         root = o.v;
         break;
       }
-  const pages = [],
-    walk = (n, inh) => {
-      n = get(n);
-      if (!n || typeof n !== 'object') return;
-      const res = n.Resources !== undefined ? n.Resources : inh;
-      if (Array.isArray(n.Kids)) {
-        n.Kids.forEach(k => walk(k, res));
-      } else pages.push({ p: n, res });
-    };
-  if (root && root.Pages) walk(root.Pages, null);
+  // A page belongs to one parent. Ignore repeated references and cycles.
+  const pages = [], seen = new Set(), stack = [];
+  if (root && root.Pages) stack.push([root.Pages, null]);
+  while (stack.length) {
+    const [ref, inherited] = stack.pop();
+    const n = get(ref);
+    if (!n || typeof n !== 'object' || seen.has(n)) continue;
+    seen.add(n);
+    const res = n.Resources !== undefined ? n.Resources : inherited;
+    if (Array.isArray(n.Kids)) {
+      for (let i = n.Kids.length - 1; i >= 0; i--) stack.push([n.Kids[i], res]);
+    } else pages.push({ p: n, res });
+  }
   if (!pages.length)
     for (const o of objs.values()) if (o.v && o.v.Type === '/Page') pages.push({ p: o.v, res: o.v.Resources });
   return pages;
@@ -306,7 +309,7 @@ function pdfContent(txt, fonts) {
     const n = font.two ? 2 : 1;
     for (let k = 0; k + n <= str.length; k += n) {
       const code = font.two ? (str.charCodeAt(k) << 8) | str.charCodeAt(k + 1) : str.charCodeAt(k);
-      let ch = font.map && font.map.get(code);
+      let ch = font.map?.get(code);
       if (ch === undefined) ch = font.map ? '' : code >= 32 ? String.fromCharCode(code) : '';
       const w = font.two ? (font.w[code] ?? font.dw) : ((font.ws && font.ws[code - font.first]) ?? font.dw);
       out += ch;
