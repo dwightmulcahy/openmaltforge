@@ -18,6 +18,7 @@ type NetworkOptions struct {
 	Username     string
 	Password     string
 	MaxBodyBytes int64
+	Diagnostics  http.Handler
 }
 
 func normalizeHost(host string) string {
@@ -78,6 +79,14 @@ func (s *Server) NetworkHandler(options NetworkOptions) (http.Handler, error) {
 		if !ok || valid != 1 {
 			w.Header().Set("WWW-Authenticate", `Basic realm="OpenMaltForge", charset="UTF-8"`)
 			http.Error(w, "Authentication required", http.StatusUnauthorized)
+			return
+		}
+		if r.URL.Path == "/admin" || r.URL.Path == "/api/admin/logs" {
+			if options.Diagnostics == nil {
+				http.NotFound(w, r)
+				return
+			}
+			options.Diagnostics.ServeHTTP(w, r)
 			return
 		}
 		// Server-side desktop actions and lifecycle controls are not remote APIs.
