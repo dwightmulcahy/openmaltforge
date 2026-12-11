@@ -37,10 +37,20 @@ function executedRanges(functions) {
 }
 
 async function attach(page, context) {
-  await page.coverage.startJSCoverage({resetOnNavigation:false, reportAnonymousScripts:false});
+  const start = () => page.coverage.startJSCoverage({resetOnNavigation:false, reportAnonymousScripts:false});
+  await start();
   const close = context.close.bind(context);
   const collect = async () => {
     record(await page.coverage.stopJSCoverage());
+  };
+  // V8 may discard the old execution context on reload. Snapshot it first.
+  const reload = page.reload;
+  page.reload = async (...args) => {
+    pending.delete(collect);
+    await collect();
+    await start();
+    pending.add(collect);
+    return reload.apply(page, args);
   };
   pending.add(collect);
   context.close = async (...args) => {
@@ -60,7 +70,7 @@ function union(ranges) {
   }
   return result;
 }
-async function finish() {
+async function finish(output = process.env.OMF_JS_COVERAGE) {
   for (const collect of pending) await collect();
   pending.clear();
   const files={};
@@ -71,7 +81,7 @@ async function finish() {
     files['web/js/'+name]={covered,total:source.length,ranges};
   }
   if (!Object.values(files).some(f=>f.covered>0)) throw new Error('No JavaScript coverage collected');
-  fs.writeFileSync(process.env.OMF_JS_COVERAGE,JSON.stringify({metric:'UTF-16 source offsets (not line or branch coverage)',files},null,2)+'\n');
+  fs.writeFileSync(output,JSON.stringify({metric:'UTF-16 source offsets (not line or branch coverage)',files},null,2)+'\n');
   const total=Object.values(files).reduce((n,f)=>n+f.total,0);
   const covered=Object.values(files).reduce((n,f)=>n+f.covered,0);
   console.log('JS source range coverage: '+(100*covered/total).toFixed(2)+'% ('+covered+'/'+total+')');
