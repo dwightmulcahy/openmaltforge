@@ -59,7 +59,7 @@ func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 func routeLabel(path string) string {
 	switch path {
 	case "/api/etat", "/api/info", "/api/export", "/api/import", "/api/bases",
-		"/api/pdf", "/api/don", "/api/police", "/api/ping", "/api/bye", "/":
+		"/api/pdf", "/api/don", "/api/police", "/api/ping", "/api/bye", "/api/admin/logs", "/admin", "/":
 		return path
 	}
 	if strings.HasPrefix(path, "/api/pdfsrc/") {

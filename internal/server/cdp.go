@@ -89,6 +89,10 @@ func (w *wsConn) write(op byte, p []byte) error {
 
 // read renvoie le prochain message texte (fragments réassemblés ; ping → pong).
 func (w *wsConn) read() ([]byte, error) {
+	return w.readLimited(256 << 20)
+}
+
+func (w *wsConn) readLimited(limit uint64) ([]byte, error) {
 	var msg []byte
 	for {
 		h := make([]byte, 2)
@@ -110,7 +114,11 @@ func (w *wsConn) read() ([]byte, error) {
 			}
 			n = binary.BigEndian.Uint64(e)
 		}
-		if n > 256<<20 {
+		// Control frames can interrupt a message without contributing to it.
+		if op >= 8 && (!fin || n > 125) {
+			return nil, errors.New("invalid DevTools control frame")
+		}
+		if op < 8 && n > limit-uint64(len(msg)) {
 			return nil, errors.New("message DevTools trop long")
 		}
 		p := make([]byte, n)
@@ -121,10 +129,15 @@ func (w *wsConn) read() ([]byte, error) {
 		case 8:
 			return nil, io.EOF
 		case 9:
-			w.write(10, p)
+			if err := w.write(10, p); err != nil {
+				return nil, err
+			}
 			continue
 		case 10:
 			continue
+		case 0, 1:
+		default:
+			return nil, errors.New("unsupported DevTools opcode")
 		}
 		msg = append(msg, p...)
 		if fin {

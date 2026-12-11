@@ -13,7 +13,8 @@ function bcDlg(msg, o) {
         String(s ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;'),
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;'),
       prev = document.activeElement;
     d.innerHTML = `<div class="bcbox${o.danger ? ' dg' : ''}${o.wide ? ' wide' : ''}"><div class="bcico">${o.ico || (o.alert ? '⚠' : o.danger ? '🗑' : '?')}</div><div class="bcbd"><h4>${e(bcT(o.title || (o.alert ? 'Information' : 'Confirmation')))}</h4><p>${e(bcT(msg)).replace(/\n/g, '<br>')}</p>${o.body || ''}${o.input ? `<input class="bcin" placeholder="${e(bcT(o.placeholder || ''))}" value="${e(o.value || '')}" autocomplete="off"${o.list ? ' list="bcin-list"' : ''}>${o.list ? '<datalist id="bcin-list">' + o.list.map(x => '<option value="' + e(x) + '"></option>').join('') + '</datalist>' : ''}` : ''}</div><div class="bcbt">${o.alert ? '' : `<button class="no">${e(bcT(o.cancel || 'Annuler'))}</button>`}<button class="ok${o.danger ? ' dg' : ''}">${e(bcT(o.ok || 'OK'))}</button></div></div>`;
     const inp = () => d.querySelector('.bcin'),

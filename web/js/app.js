@@ -659,7 +659,7 @@ const why = () => (WHYT[PST] || '') + (WHY ? ' [' + WHY + ']' : ''),
 /* appel de l'API du serveur ; erreur = message renvoyé par le serveur */
 async function api(u, o) {
   const r = await fetch(u, { cache: 'no-store', ...(o || {}) });
-  if (!r.ok) throw new Error((await r.text()).trim() || 'erreur ' + r.status);
+  if (!r.ok) throw new Error(tx((await r.text()).trim() || 'erreur ' + r.status));
   return r;
 }
 const dbHdr = r =>
