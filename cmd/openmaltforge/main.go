@@ -21,10 +21,12 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
 	"openmaltforge/internal/config"
+	"openmaltforge/internal/db"
 	"openmaltforge/internal/desktop"
 	"openmaltforge/internal/logging"
 	"openmaltforge/internal/server"
@@ -117,7 +119,7 @@ func runCLI(parent context.Context) error {
 	srv, err := server.Open(*dir, web.FS, legacy...)
 	if err != nil {
 		logger.Error("database_open_failed")
-		return fmt.Errorf("cannot open database: %w", err)
+		return startupDatabaseError(err)
 	}
 	defer srv.Close()
 	logger.Info("database_opened", "legacy_imported", srv.Imported != "", "migration_backup_created", srv.Backup != "")
@@ -198,4 +200,14 @@ func listenCLI(port string, network bool, listen func(string, string) (net.Liste
 		return nil, fmt.Errorf("cannot start server: %w", err)
 	}
 	return ln, nil
+}
+
+// Translate at the CLI boundary. The browser uses the original messages as
+// dictionary keys for the selected UI language.
+func startupDatabaseError(err error) error {
+	if errors.Is(err, db.ErrTropRecente) {
+		return fmt.Errorf("cannot open database: created by a newer version of OpenMaltForge. Update OpenMaltForge (maximum supported schema: %d)", db.Latest())
+	}
+	detail := strings.TrimPrefix(err.Error(), "ouverture de la base ")
+	return errors.New("cannot open database: " + detail)
 }

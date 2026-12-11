@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"openmaltforge/internal/db"
 )
 
 func TestStartupDiagnostics(t *testing.T) {
@@ -83,5 +85,15 @@ func TestListenFailure(t *testing.T) {
 	defer ln.Close()
 	if !ln.Addr().(*net.TCPAddr).IP.IsLoopback() {
 		t.Fatal("fallback listener must stay on loopback")
+	}
+}
+
+func TestStartupDatabaseError(t *testing.T) {
+	if got := startupDatabaseError(db.ErrTropRecente).Error(); !strings.Contains(got, "created by a newer version") {
+		t.Fatal(got)
+	}
+	err := errors.New("ouverture de la base /data/brew.sqlite : file is not a database")
+	if got := startupDatabaseError(err).Error(); got != "cannot open database: /data/brew.sqlite : file is not a database" {
+		t.Fatal(got)
 	}
 }
