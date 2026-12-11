@@ -14,7 +14,7 @@ The database is stored in `~/OpenMaltForge/openmaltforge.sqlite`. On first launc
 
 Save changes using the Save button or automatic saving (Settings). English is the default for new installations; language preferences can be changed in Settings.
 
-Options: `--no-browser` (server only, prints its address), `--port <n>`, `--dossier <path>` (or `OPENMALTFORGE_DIR`), `--version`. Set `OPENMALTFORGE_BROWSER` to select a browser.
+Options: `--no-browser` (server only, prints its address), `--port <n>`, `--data-dir <path>` (also accepts `--dossier` or the `OPENMALTFORGE_DIR` environment variable), `--version`. Set `OPENMALTFORGE_BROWSER` to select a browser.
 
 ## Repository layout
 

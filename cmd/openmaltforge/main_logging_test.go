@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"flag"
 	"net/http"
@@ -12,7 +13,7 @@ import (
 )
 
 // TestHeadlessStructuredLogging exercises actual startup and the HTTP logger.
-// The server lives only for this test process, matching the headless executable's lifetime.
+// Stop the server before restoring process-wide streams and flags.
 func TestHeadlessStructuredLogging(t *testing.T) {
 	origArgs, origFlags, origOut, origErr, origQuiet := os.Args, flag.CommandLine, os.Stdout, os.Stderr, quiet
 	outputReader, outputWriter, err := os.Pipe()
@@ -34,7 +35,7 @@ func TestHeadlessStructuredLogging(t *testing.T) {
 	}()
 
 	t.Setenv("OPENMALTFORGE_LOG_LEVEL", "DEBUG")
-	os.Args = []string{"openmaltforge", "--no-browser", "--port", "0", "--dossier", t.TempDir()}
+	os.Args = []string{"openmaltforge", "--no-browser", "--port", "0", "--data-dir", t.TempDir()}
 	flag.CommandLine = flag.NewFlagSet("openmaltforge", flag.ContinueOnError)
 	os.Stdout, os.Stderr = outputWriter, errorWriter
 
@@ -53,7 +54,16 @@ func TestHeadlessStructuredLogging(t *testing.T) {
 	go readLines(errorReader, logLines)
 
 	exited := make(chan struct{})
-	go func() { main(); close(exited) }()
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() { runCLI(ctx); close(exited) }()
+	defer func() {
+		cancel()
+		select {
+		case <-exited:
+		case <-time.After(25 * time.Second):
+			t.Error("headless server did not stop")
+		}
+	}()
 
 	var baseURL string
 	timeout := time.NewTimer(30 * time.Second)
@@ -111,5 +121,32 @@ func TestHeadlessStructuredLogging(t *testing.T) {
 		case <-until.C:
 			t.Fatalf("missing lifecycle/request events: start=%v db=%v request=%v", seenStart, seenDatabase, seenRequest)
 		}
+	}
+	cancel()
+	select {
+	case <-exited:
+	case <-time.After(25 * time.Second):
+		t.Fatal("headless shutdown timed out")
+	}
+	select {
+	case line := <-logLines:
+		var entry map[string]any
+		if json.Unmarshal([]byte(line), &entry) != nil || entry["msg"] != "application_stop" {
+			t.Fatalf("unexpected shutdown log: %s", line)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("missing application_stop event")
+	}
+}
+
+func TestMigrationMessages(t *testing.T) {
+	var out strings.Builder
+	reportMigration(&out, "", "")
+	if out.Len() != 0 {
+		t.Fatal("unexpected migration message on ordinary startup")
+	}
+	reportMigration(&out, "legacy.sqlite", "copy.sqlite")
+	if got := out.String(); got != "Imported database: legacy.sqlite\nPre-migration backup: copy.sqlite\n" {
+		t.Fatalf("migration messages = %q", got)
 	}
 }
