@@ -37,10 +37,20 @@ function executedRanges(functions) {
 }
 
 async function attach(page, context) {
-  await page.coverage.startJSCoverage({resetOnNavigation:false, reportAnonymousScripts:false});
+  const start = () => page.coverage.startJSCoverage({resetOnNavigation:false, reportAnonymousScripts:false});
+  await start();
   const close = context.close.bind(context);
   const collect = async () => {
     record(await page.coverage.stopJSCoverage());
+  };
+  // V8 may discard the old execution context on reload. Snapshot it first.
+  const reload = page.reload;
+  page.reload = async (...args) => {
+    pending.delete(collect);
+    await collect();
+    await start();
+    pending.add(collect);
+    return reload.apply(page, args);
   };
   pending.add(collect);
   context.close = async (...args) => {
