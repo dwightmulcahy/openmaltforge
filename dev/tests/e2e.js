@@ -7893,7 +7893,7 @@ async function scenarioServeur() {
     );
     check(
       'base illisible : le serveur refuse de démarrer avec un message (fichier non modifié)',
-      !!e && /base de données/.test(e.out) && fs.readFileSync(path.join(d2, DBF), 'utf8') === 'ceci n est pas une base',
+      !!e && e.code === 1 && /cannot open database:/.test(e.out) && !/ouverture de la base/.test(e.out) && fs.readFileSync(path.join(d2, DBF), 'utf8') === 'ceci n est pas une base',
       e && e.out
     );
   }
@@ -7908,7 +7908,7 @@ async function scenarioServeur() {
       x => (x.close(), null),
       err => err
     );
-    check('base plus récente que l’application : démarrage refusé', !!e && /plus récente/.test(e.out), e && e.out);
+    check('base plus récente que l’application : démarrage refusé', !!e && e.code === 1 && /created by a newer version of OpenMaltForge/.test(e.out), e && e.out);
   }
 }
 async function scenarioLegacy() {

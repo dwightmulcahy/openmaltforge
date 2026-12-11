@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -20,10 +21,12 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
 	"openmaltforge/internal/config"
+	"openmaltforge/internal/db"
 	"openmaltforge/internal/desktop"
 	"openmaltforge/internal/logging"
 	"openmaltforge/internal/server"
@@ -71,10 +74,12 @@ func fail(msg string) {
 }
 
 func main() {
-	runCLI(context.Background())
+	if err := runCLI(context.Background()); err != nil {
+		fail(err.Error())
+	}
 }
 
-func runCLI(parent context.Context) {
+func runCLI(parent context.Context) error {
 	noBrowser := flag.Bool("no-browser", false, "run the server without opening a browser")
 	port := flag.String("port", "8765", "listening port (0 selects a free port)")
 	dir := flag.String("data-dir", dataDir(), "data directory")
@@ -84,13 +89,13 @@ func runCLI(parent context.Context) {
 	quiet = *noBrowser
 	if *showVersion {
 		fmt.Println("OpenMaltForge", config.Version)
-		return
+		return nil
 	}
 	network, err := networkOptions(*noBrowser)
 	if err != nil {
 		// Invalid network configuration is a headless startup error.
 		quiet = true
-		fail(err.Error())
+		return err
 	}
 	var logOutput io.Writer = os.Stderr
 	if network != nil {
@@ -100,7 +105,7 @@ func runCLI(parent context.Context) {
 	}
 	logger, err := logging.New(logOutput, os.Getenv("OPENMALTFORGE_LOG_LEVEL"))
 	if err != nil {
-		fail(err.Error())
+		return err
 	}
 	logger.Info("application_start", "version", config.Version, "headless", *noBrowser)
 	defer logger.Info("application_stop")
@@ -114,7 +119,7 @@ func runCLI(parent context.Context) {
 	srv, err := server.Open(*dir, web.FS, legacy...)
 	if err != nil {
 		logger.Error("database_open_failed")
-		fail("Impossible d'ouvrir la base de données : " + err.Error())
+		return startupDatabaseError(err)
 	}
 	defer srv.Close()
 	logger.Info("database_opened", "legacy_imported", srv.Imported != "", "migration_backup_created", srv.Backup != "")
@@ -123,18 +128,13 @@ func runCLI(parent context.Context) {
 	if network != nil {
 		handler, err = srv.NetworkHandler(*network)
 		if err != nil {
-			fail(err.Error())
+			return err
 		}
 		logger.Info("authenticated_network_mode")
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:"+*port)
+	ln, err := listenCLI(*port, network != nil, net.Listen)
 	if err != nil {
-		if network != nil {
-			fail("Cannot bind the configured network-mode port")
-		}
-		if ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
-			fail("Impossible de démarrer le serveur : " + err.Error())
-		}
+		return err
 	}
 	appURL := fmt.Sprintf("http://localhost:%d/", ln.Addr().(*net.TCPAddr).Port)
 	hs := &http.Server{Handler: logging.Requests(logger, handler), ReadHeaderTimeout: 10 * time.Second}
@@ -149,34 +149,33 @@ func runCLI(parent context.Context) {
 	if *noBrowser {
 		ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		if err := server.ServeUntilCanceled(ctx, hs, ln, 20*time.Second); err != nil {
-			fail(err.Error())
-		}
-		return
+		return server.ServeUntilCanceled(ctx, hs, ln, 20*time.Second)
 	}
+	defer hs.Close()
 	go hs.Serve(ln)
 	if desktop.InstallDesktop() {
 		time.Sleep(1500 * time.Millisecond) // laisse le bureau repérer la nouvelle entrée de menu
 	}
 	b := desktop.FindBrowser()
 	if b == "" {
-		fail("Aucun navigateur Chromium (Microsoft Edge, Google Chrome, Chromium ou Brave) n'a été trouvé. Installez l'un d'eux puis relancez OpenMaltForge.")
+		return errors.New("no Chromium-based browser found. Install Microsoft Edge, Google Chrome, Chromium or Brave and restart OpenMaltForge")
 	}
 	t0 := time.Now()
 	srv.TouchPing()
 	cmd := desktop.AppCommand(b, appURL, filepath.Join(*dir, ".profil"))
 	if err := cmd.Start(); err != nil {
-		fail("Impossible d'ouvrir la fenêtre : " + err.Error())
+		return fmt.Errorf("cannot open the application window: %w", err)
 	}
 	_ = cmd.Wait()
 	// Navigateur terminé : fenêtre fermée → arrêt. S'il a rendu la main tout de suite (Brave, Edge,
 	// snap…), la fenêtre vit dans un autre processus : on reste actif tant qu'elle envoie des battements.
 	if time.Since(t0) > 8*time.Second {
-		return
+		return nil
 	}
 	for time.Since(srv.LastPing()) < server.PingTimeout {
 		time.Sleep(time.Second)
 	}
+	return nil
 }
 
 func reportMigration(w io.Writer, imported, backup string) {
@@ -186,4 +185,29 @@ func reportMigration(w io.Writer, imported, backup string) {
 	if backup != "" {
 		fmt.Fprintln(w, "Pre-migration backup:", backup)
 	}
+}
+
+func listenCLI(port string, network bool, listen func(string, string) (net.Listener, error)) (net.Listener, error) {
+	ln, err := listen("tcp", "127.0.0.1:"+port)
+	if err == nil {
+		return ln, nil
+	}
+	if network {
+		return nil, errors.New("cannot bind the configured network-mode port")
+	}
+	ln, err = listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, fmt.Errorf("cannot start server: %w", err)
+	}
+	return ln, nil
+}
+
+// Translate at the CLI boundary. The browser uses the original messages as
+// dictionary keys for the selected UI language.
+func startupDatabaseError(err error) error {
+	if errors.Is(err, db.ErrTropRecente) {
+		return fmt.Errorf("cannot open database: created by a newer version of OpenMaltForge. Update OpenMaltForge (maximum supported schema: %d)", db.Latest())
+	}
+	detail := strings.TrimPrefix(err.Error(), "ouverture de la base ")
+	return errors.New("cannot open database: " + detail)
 }
