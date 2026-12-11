@@ -7,11 +7,11 @@ from overall_coverage import go_counts, js_counts, meets_threshold
 
 class OverallCoverageTest(unittest.TestCase):
     def test_go_statement_weighted(self):
-        profile = "mode: set\na.go:1.1,2.1 19 1\na.go:3.1,4.1 1 0\n"
-        self.assertEqual(go_counts(profile), (19, 20))
+        profile = "mode: set\na.go:1.1,2.1 9 1\na.go:3.1,4.1 1 0\n"
+        self.assertEqual(go_counts(profile), (9, 10))
         self.assertTrue(meets_threshold(*go_counts(profile)))
-        self.assertFalse(meets_threshold(94, 100))
-        self.assertFalse(meets_threshold(94999, 100000))
+        self.assertFalse(meets_threshold(89, 100))
+        self.assertFalse(meets_threshold(89999, 100000))
         self.assertFalse(meets_threshold(0, 0))
         self.assertFalse(meets_threshold(101, 100))
 

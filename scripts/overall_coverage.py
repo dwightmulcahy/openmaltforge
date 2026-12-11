@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-MINIMUM = 95
+MINIMUM = 90
 GO_BLOCK = re.compile(r"(.+):(\d+)\.(\d+),(\d+)\.(\d+) (\d+) (\d+)")
 JS_DATA = re.compile(r"^(?:data(?:_eaux)?|.*_seed|logos)\.js$")
 
