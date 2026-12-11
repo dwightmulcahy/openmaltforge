@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -165,6 +166,14 @@ func Ordered(raw json.RawMessage) ([]KV, error) {
 			return nil, err
 		}
 		out = append(out, KV{k.(string), v})
+	}
+	// Consume the closing delimiter and reject trailing content. More alone
+	// also returns false at EOF, including when the object is truncated.
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("unexpected content after JSON object")
 	}
 	return out, nil
 }
