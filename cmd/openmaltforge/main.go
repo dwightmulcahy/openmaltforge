@@ -71,10 +71,15 @@ func fail(msg string) {
 }
 
 func main() {
-	noBrowser := flag.Bool("no-browser", false, "serveur seul, sans fenêtre")
-	port := flag.String("port", "8765", "port d'écoute (0 = port libre)")
-	dir := flag.String("dossier", dataDir(), "dossier de données")
-	showVersion := flag.Bool("version", false, "affiche la version")
+	runCLI(context.Background())
+}
+
+func runCLI(parent context.Context) {
+	noBrowser := flag.Bool("no-browser", false, "run the server without opening a browser")
+	port := flag.String("port", "8765", "listening port (0 selects a free port)")
+	dir := flag.String("data-dir", dataDir(), "data directory")
+	flag.StringVar(dir, "dossier", *dir, "alias for --data-dir")
+	showVersion := flag.Bool("version", false, "print the application version")
 	flag.Parse()
 	quiet = *noBrowser
 	if *showVersion {
@@ -102,7 +107,7 @@ func main() {
 	/* reprise de la base d’OpenBrew / BrewCraft seulement pour le dossier par défaut (pas avec --dossier, ni dans les tests) */
 	var legacy []string
 	dirSet := false
-	flag.Visit(func(f *flag.Flag) { dirSet = dirSet || f.Name == "dossier" })
+	flag.Visit(func(f *flag.Flag) { dirSet = dirSet || f.Name == "dossier" || f.Name == "data-dir" })
 	if !dirSet && os.Getenv("OPENMALTFORGE_DIR") == "" {
 		legacy = legacyDirs()
 	}
@@ -113,12 +118,7 @@ func main() {
 	}
 	defer srv.Close()
 	logger.Info("database_opened", "legacy_imported", srv.Imported != "", "migration_backup_created", srv.Backup != "")
-	if srv.Imported != "" {
-		fmt.Println("Base reprise :", srv.Imported)
-	}
-	if srv.Backup != "" {
-		fmt.Println("Sauvegarde avant migration :", srv.Backup)
-	}
+	reportMigration(os.Stdout, srv.Imported, srv.Backup)
 	handler := srv.Handler()
 	if network != nil {
 		handler, err = srv.NetworkHandler(*network)
@@ -145,9 +145,9 @@ func main() {
 		hs.MaxHeaderBytes = 32 << 10
 	}
 	fmt.Println("OpenMaltForge", config.Version, "-", appURL)
-	fmt.Println("Base de données :", srv.Path())
+	fmt.Println("Database:", srv.Path())
 	if *noBrowser {
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		if err := server.ServeUntilCanceled(ctx, hs, ln, 20*time.Second); err != nil {
 			fail(err.Error())
@@ -176,5 +176,14 @@ func main() {
 	}
 	for time.Since(srv.LastPing()) < server.PingTimeout {
 		time.Sleep(time.Second)
+	}
+}
+
+func reportMigration(w io.Writer, imported, backup string) {
+	if imported != "" {
+		fmt.Fprintln(w, "Imported database:", imported)
+	}
+	if backup != "" {
+		fmt.Fprintln(w, "Pre-migration backup:", backup)
 	}
 }

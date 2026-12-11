@@ -46,6 +46,10 @@ func cliProcess(ctx context.Context, t *testing.T, args ...string) *exec.Cmd {
 func TestCLIVersionAndStartupFailures(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
+	help, err := cliProcess(ctx, t, "--help").CombinedOutput()
+	if err != nil || !strings.Contains(string(help), "alias for --data-dir") || !strings.Contains(string(help), "without opening a browser") {
+		t.Fatalf("help output = %s, %v", help, err)
+	}
 	cmd := cliProcess(ctx, t, "--version")
 	out, err := cmd.CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "OpenMaltForge "+config.Version) {
