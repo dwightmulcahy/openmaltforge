@@ -9217,11 +9217,6 @@ async function scenarioLancement() {
     srv = await startStatic(dir);
   try {
     const page = await newPage(srv.url, { init: FSA });
-    const pdf = await page.evaluate(require('./pdf-pages'));
-    const assert = require('node:assert/strict');
-    assert.deepEqual(pdf.normal, [['Brew', 'AB'], ['ABCDÉ']]);
-    assert.deepEqual(pdf.cyclic, [['ABCDÉ'], ['Brew', 'AB']]);
-    assert.deepEqual(pdf.rejected, [true, true, true]);
     await openDb(page);
     await page.evaluate(() => show('params'));
     await wait(300);
@@ -9230,6 +9225,12 @@ async function scenarioLancement() {
     await openDb(page);
     const after = await page.$eval('#nav button.on', b => b.dataset.s);
     check('au lancement (rechargement après l’écran Paramètres) : écran Conception affiché', before === 'params' && after === 'conception', before + ' → ' + after);
+    // Run against the final document so V8 retains the parser ranges at collection.
+    const pdf = await page.evaluate(require('./pdf-pages'));
+    const assert = require('node:assert/strict');
+    assert.deepEqual(pdf.normal, [['Brew', 'AB'], ['ABCDÉ']]);
+    assert.deepEqual(pdf.cyclic, [['ABCDÉ'], ['Brew', 'AB']]);
+    assert.deepEqual(pdf.rejected, [true, true, true]);
     await page.context().close();
   } finally {
     srv.close ? srv.close() : srv.kill();
