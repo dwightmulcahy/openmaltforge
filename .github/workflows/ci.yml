@@ -70,6 +70,7 @@ jobs:
       - run: npm install --prefix dev/tests --no-audit --no-fund
       - run: python3 -m unittest discover -s scripts -p "test_*coverage.py"
       - run: node --test dev/tests/coverage.test.js
+      - run: node --test dev/tests/english.test.js
       - run: node dev/tests/e2e.js
         env:
           CHROME: /usr/bin/google-chrome

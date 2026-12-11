@@ -41,6 +41,8 @@ jobs:
           docker compose exec -T openmaltforge test -f /data/openmaltforge.sqlite
       - name: Verify PDF and persistent state across recreation
         run: sh scripts/container-smoke.sh
+      - name: Verify authenticated Compose deployment and diagnostics
+        run: sh scripts/network-smoke.sh
       - if: always()
         run: docker compose logs
       - if: always()
