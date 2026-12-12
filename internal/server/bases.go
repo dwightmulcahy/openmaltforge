@@ -72,9 +72,15 @@ func (s *Server) switchTo(path string) error {
 		d.Close()
 		return err
 	}
+	// Persist the selection before replacing the live database. If the marker
+	// cannot be written, keep the original database and store usable.
+	if err := os.WriteFile(filepath.Join(s.dir, ActiveFile), []byte(filepath.Base(path)), 0o644); err != nil {
+		d.Close()
+		return err
+	}
 	s.db.Close()
 	s.db, s.st, s.path, s.Imported = d, store.New(d), path, ""
-	return os.WriteFile(filepath.Join(s.dir, ActiveFile), []byte(filepath.Base(path)), 0o644)
+	return nil
 }
 
 // CreateBase crée la base nom (état JSON fourni) et l'ouvre ; erreur si elle existe déjà.
@@ -84,6 +90,8 @@ func (s *Server) CreateBase(nom string, state []byte) error {
 		return err
 	}
 	p := filepath.Join(s.dir, f)
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if _, err := os.Stat(p); err == nil {
 		return errExiste
 	}
@@ -91,8 +99,6 @@ func (s *Server) CreateBase(nom string, state []byte) error {
 		os.Remove(p)
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	return s.switchTo(p)
 }
 
