@@ -2,8 +2,10 @@ package db
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -71,6 +73,15 @@ func TestDatabaseClosedErrors(t *testing.T) {
 	}
 	if err := WriteBiblio(d, &bytes.Buffer{}); err == nil {
 		t.Error("library read accepted closed database")
+	}
+	if err := WriteBrassins(d, &bytes.Buffer{}); err == nil {
+		t.Error("brew read accepted closed database")
+	}
+	if err := UpsertBrassin(d, 1, json.RawMessage(`{"name":"x"}`)); err == nil {
+		t.Error("brew write accepted closed database")
+	}
+	if err := UpsertBrassin(d, 1, json.RawMessage(`{`)); err == nil || !strings.Contains(err.Error(), "brassins ligne 1") {
+		t.Errorf("invalid brew: %v", err)
 	}
 	if err := WriteHtml(d, &bytes.Buffer{}); err == nil {
 		t.Error("HTML read accepted closed database")

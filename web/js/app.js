@@ -730,7 +730,8 @@ async function api(u, o) {
 const dbHdr = r =>
   (DB = {
     name: decodeURIComponent(r.headers.get('X-OpenMaltForge-Db') || 'openmaltforge.sqlite'),
-    path: decodeURIComponent(r.headers.get('X-OpenMaltForge-Path') || '')
+    path: decodeURIComponent(r.headers.get('X-OpenMaltForge-Path') || ''),
+    net: r.headers.get('X-OpenMaltForge-Network') === '1' /* network mode: no desktop mail client */
   });
 /* notifications persistantes (orange) : ajoutées dans la zone de notification à la suite des autres, retirées quand le défaut est réglé */
 function warnSet(k, txt) {

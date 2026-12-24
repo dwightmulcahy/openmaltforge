@@ -33,6 +33,7 @@ request 401 brew.example /admin
 request 401 brew.example /api/admin/logs
 request 401 brew.example /api/etat -u operator:incorrect
 request 403 brew.example /api/bye --config "$work/client"
+request 403 brew.example /api/mail --config "$work/client"
 request 200 brew.example /api/etat --config "$work/client"
 python3 -c 'import json,sys; assert json.load(sys.stdin)["kv"]["recipe"]["name"] == "Persistence smoke IPA"' < "$work/body"
 request 200 brew.example /admin --config "$work/client"

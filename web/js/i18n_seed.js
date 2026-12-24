@@ -176,6 +176,72 @@ Object.assign(I18N_SEED, {
     "",
     ""
   ],
+  "demande d'envoi invalide": [
+    "Invalid email request",
+    "",
+    "",
+    ""
+  ],
+  "fichier invalide : {*}": [
+    "Invalid file: {*}",
+    "",
+    "",
+    ""
+  ],
+  "ouverture du logiciel de mail impossible : {*}": [
+    "Could not open the mail software: {*}",
+    "",
+    "",
+    ""
+  ],
+  "aucun logiciel de mail compatible MAPI : {*}": [
+    "No MAPI-compatible mail software: {*}",
+    "",
+    "",
+    ""
+  ],
+  "MAPI : code {}": [
+    "MAPI: code {}",
+    "",
+    "",
+    ""
+  ],
+  "import impossible, la base précédente est conservée : {*}": [
+    "Import failed, the previous database has been kept: {*}",
+    "",
+    "",
+    ""
+  ],
+  "import impossible et base précédente non rouverte ; relancez OpenMaltForge, une copie est ici {*}": [
+    "Import failed and the previous database could not be reopened; restart OpenMaltForge, a copy is here {*}",
+    "",
+    "",
+    ""
+  ],
+  "liste des polices illisible": [
+    "Unreadable font list",
+    "",
+    "",
+    ""
+  ],
+  "liste des polices illisible : {*}": [
+    "Unreadable font list: {*}",
+    "",
+    "",
+    ""
+  ],
+  "brassins ligne {} : {*}": [
+    "Brews row {}: {*}",
+    "",
+    "",
+    ""
+  ],
+  "bibliotheque ligne {} : {*}": [
+    "Library row {}: {*}",
+    "",
+    "",
+    ""
+  ],
   "erreur {}": [
     "HTTP error {}",
     "",

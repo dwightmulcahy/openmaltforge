@@ -29,6 +29,7 @@ func TestNetworkHandler(t *testing.T) {
 		{"wrong password", "brew.example", "/api/info", "admin", "wrong", "", 401},
 		{"wrong user", "brew.example", "/api/info", "other", opts.Password, "", 401},
 		{"desktop donation", "brew.example", "/api/don", "admin", opts.Password, "", 403},
+		{"desktop email", "brew.example", "/api/mail", "admin", opts.Password, "", 403},
 		{"desktop lifecycle", "brew.example", "/api/bye", "admin", opts.Password, "", 403},
 		{"oversize", "brew.example", "/api/etat", "admin", opts.Password, strings.Repeat("x", 129), 413},
 	} {
@@ -42,6 +43,10 @@ func TestNetworkHandler(t *testing.T) {
 			h.ServeHTTP(w, req)
 			if w.Code != tc.want {
 				t.Fatalf("status %d want %d", w.Code, tc.want)
+			}
+			marked := w.Header().Get("X-OpenMaltForge-Network") == "1"
+			if authenticated := tc.name != "bad host" && tc.want != 401; marked != authenticated {
+				t.Fatalf("network marker = %v, want %v", marked, authenticated)
 			}
 			if tc.want == 401 && w.Header().Get("WWW-Authenticate") == "" {
 				t.Fatal("missing challenge")

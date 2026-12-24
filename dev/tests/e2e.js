@@ -2827,6 +2827,47 @@ check(
           await page.check('.bxfmt input[value="xml"]');
           const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.querySelector('.bcdlg .ok').click())]);
           check('bibliothèque : Export, format beer.xml → téléchargement <nom>.xml (6.12.0, 6.16.3)', /\.xml$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+          /* email: files reach /api/mail, server errors are shown in the interface language, hidden in network mode */
+          let sent = null,
+            fail = false;
+          await page.route('**/api/mail', r => {
+            sent = r.request().postDataJSON();
+            return fail ? r.fulfill({ status: 500, body: "demande d'envoi invalide" }) : r.fulfill({ json: {} });
+          });
+          const mail = async () => {
+            await page.click('table.lib [data-bmail]');
+            await page.check('.bxfmt input[value="xml"]');
+            await page.check('.bxfmt input[value="json"]');
+            await Promise.all([page.waitForResponse('**/api/mail'), page.evaluate(() => document.querySelector('.bcdlg .ok').click())]);
+            await wait(200);
+            return page.evaluate(() => (document.querySelector('.hn[data-k="bxshare"]') || {}).textContent || '');
+          };
+          const okMsg = await mail();
+          fail = true;
+          const koMsg = await mail();
+          await page.unroute('**/api/mail');
+          check(
+            'email: selected formats are attached, success and failure are reported',
+            sent && sent.fichiers.length === 2 && sent.fichiers.every(f => f.nom && f.b64) && okMsg.startsWith('✔') && koMsg.startsWith('⚠'),
+            JSON.stringify([sent && sent.fichiers.map(f => f.nom), okMsg, koMsg])
+          );
+          const net = await page.evaluate(async () => {
+            const n = () => document.querySelectorAll('[data-bmail]').length,
+              x = () => document.querySelectorAll('[data-bexp]').length,
+              saved = DB,
+              hdr = v => dbHdr(new Response('', { headers: v ? { 'X-OpenMaltForge-Network': '1' } : {} }));
+            hdr(true);
+            show('biblio');
+            await new Promise(r => setTimeout(r, 200));
+            const hidden = n() === 0 && x() > 0;
+            hdr(false);
+            show('biblio');
+            await new Promise(r => setTimeout(r, 200));
+            const shown = n() > 0;
+            DB = saved;
+            return { hidden, shown };
+          });
+          check('email button hidden in network mode, export kept', net.hidden && net.shown, JSON.stringify(net));
         }
         {
           /* 6.12.0 : recette chargée depuis la bibliothèque → « vider et recalculer la liste de courses ? » (Oui / Non,

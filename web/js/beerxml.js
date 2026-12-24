@@ -970,7 +970,7 @@ document.addEventListener(
 );
 /* 6.16.3 : boutons Export et mail d'une recette (liste et cartes ; remplacent les boutons PDF et beer.xml de la 6.12.0) */
 const bxOutBtns = i =>
-  `<button class="pen" data-bexp="${i}" title="Exporter la recette (PDF, beer.xml, BeerJSON)">${ic('fexport')}</button><button class="pen" data-bmail="${i}" title="Envoyer la recette par mail (PDF, beer.xml, BeerJSON)">${ic('mail')}</button>`;
+  `<button class="pen" data-bexp="${i}" title="Exporter la recette (PDF, beer.xml, BeerJSON)">${ic('fexport')}</button>${DB && DB.net ? '' : `<button class="pen" data-bmail="${i}" title="Envoyer la recette par mail (PDF, beer.xml, BeerJSON)">${ic('mail')}</button>`}`;
 /* 6.16.3 : export d'une recette au format BeerJSON 1.0 (fichier <nom>.json) */
 function bxJson(b) {
   const R = b.recipe || {},

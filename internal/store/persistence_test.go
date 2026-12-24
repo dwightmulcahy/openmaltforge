@@ -123,7 +123,10 @@ func TestFontFallbackAndNames(t *testing.T) {
 			t.Errorf("nameOf(%v) = %q", tc.value, got)
 		}
 	}
-	state := []byte(`{"styles":[{"name":"Light"},{"name":"Dark"}],"kv":{"equip":{"fonts":[42,{"n":"Valid","d":"data:font/ttf;base64,AAAA"}]}}}`)
+	if err := Save(d, []byte(`{"kv":{"equip":{"fonts":[42]}}}`)); err == nil {
+		t.Fatal("unreadable font entry accepted")
+	}
+	state := []byte(`{"styles":[{"name":"Light"},{"name":"Dark"}],"kv":{"equip":{"fonts":[{"n":"Valid","d":"data:font/ttf;base64,AAAA"}]}}}`)
 	if err := Save(d, state); err != nil {
 		t.Fatal(err)
 	}
