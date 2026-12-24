@@ -2834,6 +2834,7 @@ check(
             sent = r.request().postDataJSON();
             return fail ? r.fulfill({ status: 500, body: "demande d'envoi invalide" }) : r.fulfill({ json: {} });
           });
+          await page.evaluate(() => (window.__bcManual = true));
           const mail = async () => {
             await page.click('table.lib [data-bmail]');
             await page.check('.bxfmt input[value="xml"]');
@@ -2846,6 +2847,7 @@ check(
           fail = true;
           const koMsg = await mail();
           await page.unroute('**/api/mail');
+          await page.evaluate(() => (window.__bcManual = false));
           check(
             'email: selected formats are attached, success and failure are reported',
             sent && sent.fichiers.length === 2 && sent.fichiers.every(f => f.nom && f.b64) && okMsg.startsWith('✔') && koMsg.startsWith('⚠'),
