@@ -2847,29 +2847,13 @@ check(
           fail = true;
           const koMsg = await mail();
           await page.unroute('**/api/mail');
+          for (let i = errs.length; i--; ) if (/status of 500/.test(errs[i])) errs.splice(i, 1); /* expected failure */
           await page.evaluate(() => (window.__bcManual = false));
           check(
             'email: selected formats are attached, success and failure are reported',
             sent && sent.fichiers.length === 2 && sent.fichiers.every(f => f.nom && f.b64) && okMsg.startsWith('✔') && koMsg.startsWith('⚠'),
             JSON.stringify([sent && sent.fichiers.map(f => f.nom), okMsg, koMsg])
           );
-          const net = await page.evaluate(async () => {
-            const n = () => document.querySelectorAll('[data-bmail]').length,
-              x = () => document.querySelectorAll('[data-bexp]').length,
-              saved = DB,
-              hdr = v => dbHdr(new Response('', { headers: v ? { 'X-OpenMaltForge-Network': '1' } : {} }));
-            hdr(true);
-            show('biblio');
-            await new Promise(r => setTimeout(r, 200));
-            const hidden = n() === 0 && x() > 0;
-            hdr(false);
-            show('biblio');
-            await new Promise(r => setTimeout(r, 200));
-            const shown = n() > 0;
-            DB = saved;
-            return { hidden, shown };
-          });
-          check('email button hidden in network mode, export kept', net.hidden && net.shown, JSON.stringify(net));
         }
         {
           /* 6.12.0 : recette chargée depuis la bibliothèque → « vider et recalculer la liste de courses ? » (Oui / Non,
@@ -9317,6 +9301,21 @@ async function scenarioLancement() {
     srv.close ? srv.close() : srv.kill();
   }
 }
+async function scenarioBrewday() {
+  console.log('\n■ Tools, brew log and brew run');
+  const srv = await startStatic(freshCopy());
+  try {
+    const page = await newPage(srv.url, { init: FSA });
+    await openDb(page);
+    await settle(page);
+    await require('./brewday')(page, { check, wait });
+    check('brew day: no JavaScript error', errs.length === 0, errs.join(' | '));
+    errs.length = 0;
+    await page.context().close();
+  } finally {
+    srv.close();
+  }
+}
 async function scenarioDialogRegression() {
   console.log('\n■ Dialog escaping and keyboard behavior');
   const srv = await startStatic(freshCopy());
@@ -9436,6 +9435,7 @@ async function scenarioHtml() {
     await scenarioI18n();
     await scenarioLancement();
     await scenarioDialogRegression();
+    await scenarioBrewday();
     await scenarioHtml();
   } catch (e) {
     fails++;

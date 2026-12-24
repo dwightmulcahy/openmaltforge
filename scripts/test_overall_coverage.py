@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from overall_coverage import go_counts, js_counts, meets_threshold
+from overall_coverage import go_counts, js_counts, js_gaps, meets_threshold
 
 
 class OverallCoverageTest(unittest.TestCase):
@@ -46,6 +46,15 @@ class OverallCoverageTest(unittest.TestCase):
             ):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     js_counts({"files": {**files, "web/js/a.js": bad}}, root)
+
+
+    def test_js_gaps_reports_largest_ranges_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.js").write_text("😀a\nbb\nccccc\n", encoding="utf-8")
+            report = {"files": {"a.js": {"total": 13, "ranges": [[0, 4], [6, 7]]}}}
+            self.assertEqual(js_gaps(report, root), [(6, "a.js", 3, 4), (2, "a.js", 2, 2)])
+            self.assertEqual(len(js_gaps(report, root, limit=1)), 1)
 
 
 if __name__ == "__main__":
