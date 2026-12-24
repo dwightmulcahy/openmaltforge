@@ -20,11 +20,12 @@ var migrations = []migration{
 	{1, "reprise des tables de BrewCraft 3.x", reprise3x},
 	{2, "normalisation : colonnes typées, recettes et lignes de recette", normalisation},
 	{3, "eaux : prix au litre et stock (eaux minérales)", eauxStock},
+	{4, "brassins : suivi des brassins (recette figée, mesures, conditionnement)", brassins},
 }
 
 // Tables : tables de la structure actuelle (2), par ordre alphabétique (liste vérifiée par les tests).
 var Tables = []string{
-	"bibliotheque", "consommables", "eaux", "houblon", "html", "ingredients", "levure", "licence", "logos",
+	"bibliotheque", "brassins", "consommables", "eaux", "houblon", "html", "ingredients", "levure", "licence", "logos",
 	"malt", "parametres", "parametres_consommables", "parametres_eau", "parametres_electricite", "polices",
 	"process", "recette_consommables", "recette_eaux", "recette_houblons", "recette_ingredients", "recette_levures",
 	"recette_malts", "recette_paliers", "recettes", "style", "traductions",
@@ -455,6 +456,21 @@ func eauxStock(tx *sql.Tx) error {
 		}
 		args = append(args, EncodeExtra(extra), x.id)
 		if _, err := tx.Exec(`UPDATE "eaux" SET `+strings.Join(set, ",")+`,extra=? WHERE id=?`, args...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// brassins (structure 4, 6.16.0) : un brassin = une copie figée de la recette (ligne de recettes, en cascade comme la
+// bibliothèque), son statut, ses dates ; le reste (mesures, ajouts, conditionnement, dégustation) dans la recette et extra.
+func brassins(tx *sql.Tx) error {
+	for _, q := range []string{
+		`CREATE TABLE IF NOT EXISTS "brassins"(id INTEGER PRIMARY KEY` + colDDL(BrassinCols) +
+			`,recette_id INTEGER REFERENCES recettes(id) ON DELETE SET NULL,extra TEXT)`,
+		`CREATE INDEX IF NOT EXISTS "brassins_recette" ON "brassins"(recette_ident)`,
+	} {
+		if _, err := tx.Exec(q); err != nil {
 			return err
 		}
 	}

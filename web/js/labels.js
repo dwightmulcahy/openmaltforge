@@ -991,7 +991,7 @@ function lblData() {
     c = compute(),
     H = hh,
     base = n => String(n || '').replace(/\s*\(.*$/, ''),
-    y = (R.date || '').slice(0, 4) || String(new Date().getFullYear()),
+    y = (recDt(R).date || '').slice(0, 4) || String(new Date().getFullYear()),
     tot = R.malts.reduce((a, m) => a + (+m.g || 0), 0),
     malts = R.malts
       .filter(m => (+m.g || 0) > 0)
@@ -999,7 +999,7 @@ function lblData() {
       .join(', '),
     hops = [...new Set(R.hops.filter(h => (+h.g || 0) > 0).map(h => base(h.n)))].join(', '),
     yeast = [...new Set(R.yeasts.filter(h => h.n).map(h => base(h.n)))].join(', '),
-    emb = R.embou || Q.embou || '',
+    emb = recDt(R).embou || Q.embou || '',
     ibu = Math.round(c.ibu || 0),
     code = brewNo(R).code + '   ' + ibu + ' IBU',
     acc = Q.accent || '#d9480f',
@@ -1025,7 +1025,7 @@ function lblData() {
     lMalt: malts ? 'Malt : ' + H(malts) : '',
     lHop: hops || yeast ? 'Houblon : ' + H(hops || '-') + ' – Levure : ' + H(yeast || '-') : '',
     /* 6.14.2 : date non saisie = ligne absente (étiquette et fenêtre « Texte de l’étiquette ») */
-    lBrass: R.date ? 'Brassage : ' + fd(R.date) : '',
+    lBrass: recDt(R).date ? 'Brassage : ' + fd(recDt(R).date) : '',
     lEmb: emb ? 'Embouteillage : ' + fd(emb) : '',
     lStyle: 'Style : ' + H(R.style || '-')
   };

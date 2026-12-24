@@ -276,3 +276,25 @@ func TestEauxStructure2(t *testing.T) {
 		t.Errorf("eaux : %v %v %q %v", p, st, ex, err)
 	}
 }
+
+// Base en structure 3 (OpenMaltForge ≤ 6.15) : la migration 4 ajoute la table brassins.
+func TestBrassinsStructure3(t *testing.T) {
+	d, _ := open(t)
+	exec(t, d, `create table malt(id integer primary key)`, `pragma user_version = 3`)
+	if _, err := Migrate(d, ""); err != nil {
+		t.Fatal(err)
+	}
+	cols, err := columns2(d, "brassins")
+	if err != nil || !cols["recette_ident"] || !cols["statut"] || !cols["recette_id"] {
+		t.Errorf("table brassins : %v %v", cols, err)
+	}
+}
+
+func columns2(d *sql.DB, table string) (map[string]bool, error) {
+	tx, err := d.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	return columns(tx, table)
+}

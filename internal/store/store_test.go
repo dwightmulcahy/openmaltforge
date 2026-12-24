@@ -28,7 +28,7 @@ const sample = `{"malts":[{"name":"Pilsen","maltier":"Dingemans","ebc":3.5,"pote
 	`"hops":[{"name":"Citra","alpha_min":11,"alpha_max":13}],"yeasts":[{"name":42,"labo":"x"}],` +
 	`"styles":[{"name":"21A American IPA","overall_impression":"Houblonnée","ibu_min":40,"ibu_max":70,"og_min":"","aroma":"agrumes"}],` +
 	`"ings":[],"conso":[{"name":"Capsules","prix":0.02}],"eaux":[{"name":"Épernay","ca":90}],"eau":[],"elec":[{"name":"init","w":3000}],` +
-	`"consl":[],"proc":[{"name":"p","l":2.5}],"biblio":[{"id":"r1","name":"IPA","recipe":{"malts":[{"n":"Pilsen","g":6000}]}}],"html":[{"name":"IPA","h":"<b>x</b>"}],` +
+	`"consl":[],"proc":[{"name":"p","l":2.5}],"biblio":[{"id":"r1","name":"IPA","recipe":{"malts":[{"n":"Pilsen","g":6000}]}}],"html":[{"name":"IPA","h":"<b>x</b>"}],"brassins":[],` +
 	`"kv":{"equip":{"vol":30,"name":"BrewMonk B50","coef":{"Ébullition":1},"logo":"data:image/png;base64,AAAA","logon":"Mon logo",` +
 	`"fonts":[{"n":"Inter","d":"data:font/ttf;base64,BBBB","b":1},{"n":"Perso","d":"data:font/woff2;base64,CCCC"},{"n":"","d":"x"}],"autoMin":5},` +
 	`"recipe":{"name":"IPA","malts":[{"n":"Pilsen","g":6000}]}},` +
@@ -267,6 +267,43 @@ func TestEcritureDifferentielle(t *testing.T) {
 	}
 }
 
+// 6.17.1 : une liste de polices illisible fait refuser l'état ; les polices de la base restent en place.
+func TestPolicesIllisibles(t *testing.T) {
+	d := newDB(t)
+	if err := Save(d, []byte(sample)); err != nil {
+		t.Fatal(err)
+	}
+	count := func() (n int) {
+		d.QueryRow(`SELECT count(*) FROM polices`).Scan(&n)
+		return
+	}
+	avant := count()
+	for _, v := range []string{`{"n":1}`, `"abc"`, `null`, `[1]`} {
+		var o map[string]any
+		json.Unmarshal([]byte(sample), &o)
+		o["kv"].(map[string]any)["equip"].(map[string]any)["fonts"] = json.RawMessage(v)
+		b, _ := json.Marshal(o)
+		if err := Save(d, b); err == nil {
+			t.Errorf("fonts = %s : état accepté", v)
+		}
+		if n := count(); n != avant || n == 0 {
+			t.Errorf("fonts = %s : %d polices, attendu %d", v, n, avant)
+		}
+	}
+	// une base sans police se relit et se réenregistre
+	b := []byte(`{"kv":{"equip":{"fonts":[]},"recipe":{}}}`)
+	if err := Save(d, b); err != nil {
+		t.Fatal(err)
+	}
+	b, err := Load(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(d, b); err != nil {
+		t.Errorf("base sans police : %v", err)
+	}
+}
+
 // 6.14.30 : l'état renvoyé par l'interface ne cite les polices que par leur nom ; leur contenu reste en base,
 // une police nouvelle arrive avec ses données, une police absente de la liste est supprimée.
 func TestPolicesSansContenu(t *testing.T) {
@@ -305,5 +342,40 @@ func TestPolicesSansContenu(t *testing.T) {
 	}
 	if v, _ := FontData(d2, "Inter"); v != "data:font/ttf;base64,BBBB" {
 		t.Errorf("police reprise de la base source : %q", v)
+	}
+}
+
+// Brassins (6.16.0) : recette figée dans recettes (comme la bibliothèque), relue à l'identique ; supprimée avec le brassin.
+func TestBrassins(t *testing.T) {
+	d := newDB(t)
+	st := `{"brassins":[{"id":"b1","rid":"r1","name":"IPA","style":"21A","statut":"ferm","date":"2026-12-01","embou":"","vol":30,` +
+		`"recipe":{"name":"IPA","date":"2026-12-01","malts":[{"n":"Pilsen","g":6000,"p":6000,"lot":"L1"}],"mes":[{"d":"2026-12-02","g":1.05,"t":19}]}}],` +
+		`"kv":{"equip":{},"recipe":{}}}`
+	if err := Save(d, []byte(st)); err != nil {
+		t.Fatal(err)
+	}
+	b, err := Load(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got, want map[string]any
+	json.Unmarshal(b, &got)
+	json.Unmarshal([]byte(st), &want)
+	g, _ := json.Marshal(got["brassins"])
+	w, _ := json.Marshal(want["brassins"])
+	if string(g) != string(w) {
+		t.Errorf("brassins :\n%s\nattendu :\n%s", g, w)
+	}
+	var n int
+	d.QueryRow(`select count(*) from brassins b join recette_malts m on m.recette_id = b.recette_id where b.ident = 'b1'`).Scan(&n)
+	if n != 1 {
+		t.Error("lignes de la recette du brassin")
+	}
+	if err := Save(d, []byte(`{"brassins":[],"kv":{"equip":{},"recipe":{}}}`)); err != nil {
+		t.Fatal(err)
+	}
+	d.QueryRow(`select count(*) from recettes where en_cours = 0`).Scan(&n)
+	if n != 0 {
+		t.Error("recette du brassin supprimé encore présente")
 	}
 }

@@ -228,7 +228,7 @@ function bxRecipe(r, file, added) {
     ...D,
     id,
     name,
-    style: bxStyle(st ? bxTx(st, 'NAME') : ''),
+    style: bxStyleImp(st ? bxTx(st, 'NAME') : ''),
     brasseur: bxTx(r, 'BREWER') || bxTx(r, 'ASST_BREWER') || '-',
     date: '',
     ogT: est.og || D.ogT,
@@ -297,11 +297,12 @@ function bxImportTexts(items) {
           S.biblio.push(e);
           idx.push(S.biblio.length - 1);
         }
-        try {
-          const h = { id: e.id, name: e.name, date: e.date, code: withRec(e, () => htmlCode()) },
-            j = S.html.findIndex(x => x.id === e.id);
-          j >= 0 ? (S.html[j] = h) : S.html.push(h);
-        } catch (x) {}
+        if (htmlOn())
+          try {
+            const h = { id: e.id, name: e.name, date: e.date, code: withRec(e, () => htmlCode()) },
+              j = S.html.findIndex(x => x.id === e.id);
+            j >= 0 ? (S.html[j] = h) : S.html.push(h);
+          } catch (x) {}
         ok.push(e.name);
       });
     } catch (e) {
@@ -375,61 +376,13 @@ async function bxAskBrewers(items) {
   }
   return items;
 }
-/* style absent de la base : boîte de correspondance (choix dans la liste des styles ; vide = style conservé en texte) */
-async function bxAskStyles(items) {
-  const unk = [],
-    seen = new Map(),
-    docs = [];
-  for (const it of items) {
-    try {
-      const doc = new DOMParser().parseFromString(it.text, 'text/xml');
-      if (doc.querySelector('parsererror')) continue;
-      docs.push([it, doc]);
-      for (const r of [...doc.getElementsByTagName('RECIPE')]) {
-        const st = [...r.children].find(e => e.tagName === 'STYLE'),
-          ne = st && [...st.children].find(e => e.tagName === 'NAME'),
-          n = ((ne && ne.textContent) || '').trim();
-        if (!n || find('styles', bxStyle(n))) continue;
-        const rn = ([...r.children].find(e => e.tagName === 'NAME') || {}).textContent || it.name;
-        let u = seen.get(bxNorm(n));
-        if (!u) {
-          u = { t: 'styles', n, rec: [], sug: (bxFind('styles', n) || {}).name || '' };
-          seen.set(bxNorm(n), u);
-          unk.push(u);
-        }
-        if (!u.rec.includes(rn)) u.rec.push(rn);
-      }
-    } catch (e) {}
-  }
-  if (!unk.length) return items;
-  const map =
-    (await pdMapDlg(unk, {
-      title: 'Style de la recette',
-      ok: 'Valider',
-      cancel: 'Garder en texte',
-      msg:
-        unk.length +
-        ' style' +
-        (unk.length > 1 ? 's' : '') +
-        ' de l’import n’existe' +
-        (unk.length > 1 ? 'nt' : '') +
-        ' pas dans la base.\nChoisissez le style correspondant dans la liste de la base (saisissez quelques lettres pour filtrer). Laissez le champ vide pour conserver le style en texte.'
-    })) || {};
-  for (const [it, doc] of docs) {
-    let ch = 0;
-    for (const r of [...doc.getElementsByTagName('RECIPE')]) {
-      const st = [...r.children].find(e => e.tagName === 'STYLE'),
-        ne = st && [...st.children].find(e => e.tagName === 'NAME'),
-        n = ((ne && ne.textContent) || '').trim(),
-        v = map['styles|' + n];
-      if (v) {
-        ne.textContent = v;
-        ch = 1;
-      }
-    }
-    if (ch) it.text = new XMLSerializer().serializeToString(doc);
-  }
-  return items;
+/* import (6.15.28) : style absent du référentiel BJCP (après recherche d'un nom proche) → 34C Experimental Beer */
+function bxStyleImp(n) {
+  if (!n) return '';
+  const v = bxStyle(n);
+  if (find('styles', v)) return v;
+  const x = (S.styles || []).find(s => /^34C\b/.test(s.name));
+  return x ? x.name : '34C Experimental Beer';
 }
 async function bxImport(files) {
   const items = [],
@@ -442,7 +395,6 @@ async function bxImport(files) {
     }
   }
   await bxAskBrewers(items);
-  await bxAskStyles(items);
   const r = bxImportTexts(items);
   r.errs.push(...errs0);
   r.relinked = await bxRelinkAsk(r.idx, 'Import terminé');
@@ -547,7 +499,8 @@ const bxGlass = c =>
   `<svg viewBox="0 0 46 56" width="46" height="56" aria-hidden="true"><path d="M3 2h40l-4.5 48a4 4 0 0 1-4 3.6H11.5a4 4 0 0 1-4-3.6z" fill="${c}"/><path d="M5.2 8h35.6l-.7 7.5H5.9z" fill="#fff" opacity=".92"/><path d="M12 19l2.4 26" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><rect x="25" y="6" width="9" height="8" rx="1" fill="${c}" opacity=".0"/></svg>`;
 /* 6.14.8 : chope d'OpenMaltForge (emoji 🍺 de Noto Emoji, Google — licence Apache 2.0, voir lib/NOTO-EMOJI-LICENSE.txt),
    bière recolorée selon la couleur de la recette : dégradé (foncé → clair) et bulles. Dessin d'origine 128 × 128. */
-const BX_MUG = '<path style="opacity:0.5;fill:#FFFFFF;" d="M108.69,45.31c-5.59-3.45-12.96-2.82-16.36-2.24v-3.96c0,0,2.36-0.87,2.11-3.72 c-0.25-2.85-6.82-3.1-6.82-3.1l-59.75-0.12c0,0-3.1,0.5-3.1,3.35S27,38.86,27,38.86s-0.74,58.51-0.99,60.12 c-0.25,1.61-1.98,8.06-2.48,10.16c-0.5,2.11,0,3.47,1.61,4.83c1.61,1.36,11.78,9.67,33.72,10.29c21.44,0.61,31.36-7.56,33.34-9.3 c1.22-1.06,1.98-3.1,1.61-4.59s-1.36-9.05-1.36-9.05l-0.1-4.32c1.64-0.13,3.69-0.41,5.55-1.01c6.2-1.98,13.55-7.5,15.99-14.01 C117.25,73.08,119.61,52.06,108.69,45.31z M101.13,81.63c-3,3.06-6.59,3.6-8.8,3.7V54.54c2.26-0.43,6.58-1.02,9.17,0.07 c2.36,0.99,3.72,2.6,4.46,6.2C106.4,62.88,107.21,75.43,101.13,81.63z"/><path style="opacity:0.7;fill:#E0E0E0;" d="M108.69,45.31c-5.59-3.45-12.96-2.82-16.36-2.24v-3.96c0,0,2.36-0.87,2.11-3.72 c-0.25-2.85-6.82-3.1-6.82-3.1l-59.75-0.12c0,0-3.1,0.5-3.1,3.35S27,38.86,27,38.86s-0.74,58.51-0.99,60.12 c-0.25,1.61-1.98,8.06-2.48,10.16c-0.5,2.11,0,3.47,1.61,4.83c1.61,1.36,11.78,9.67,33.72,10.29c21.44,0.61,31.36-7.56,33.34-9.3 c1.22-1.06,1.98-3.1,1.61-4.59s-1.36-9.05-1.36-9.05l-0.1-4.32c1.64-0.13,3.69-0.41,5.55-1.01c6.2-1.98,13.55-7.5,15.99-14.01 C117.25,73.08,119.61,52.06,108.69,45.31z M101.13,81.63c-3,3.06-6.59,3.6-8.8,3.7V54.54c2.26-0.43,6.58-1.02,9.17,0.07 c2.36,0.99,3.72,2.6,4.46,6.2C106.4,62.88,107.21,75.43,101.13,81.63z"/><polygon style="fill:#FFFFFF;" points="28.84,94.82 28.38,107.77 34.74,114.13 36.79,115.49 36.87,103.98 32.62,100.35 "/><path style="fill:#D5D5D5;" d="M26.49,109.36c0.08,0.53,5.15,5.91,15.15,9.24s22.27,3.48,33.7,0.83s15.75-9.47,15.75-9.47 s0.23-1.44-1.06-2.04s-4.39-0.68-6.44,1.44c-2.01,2.08-2.2,5.38-2.2,5.38s-2.2-4.24-7.5-3.18c-5.51,1.1-7.27,6.67-7.27,6.67 s-2.27-4.77-7.73-4.85c-5.45-0.08-8.48,5.6-8.48,5.6s0.91-6.51-5.83-8.33c-6.38-1.72-8.94,3.56-8.94,3.56s-0.27-5.2-3.26-6.97 C28.31,104.81,26.49,109.36,26.49,109.36z"/><polygon style="fill:#EBC990;" points="29.63,34.02 29.53,43.88 29.5,47.65 66.27,69.9 88.88,45.04 88.9,34.43 "/><path style="fill:#9D9D9C;" d="M29.95,92.34c0,0-1.93,0.11-1.48,2.63c0.27,1.46,5.84,16.94,31.02,16.71 c24.26-0.22,29.69-15.34,29.87-16.71c0.34-2.63-2.98-1.72-2.98-1.72L29.95,92.34z"/><radialGradient id="__G__" cx="60.3293" cy="13.4613" r="96.2252" gradientTransform="matrix(-0.0172 0.9999 -0.7492 -0.0129 71.452 -46.6856)" gradientUnits="userSpaceOnUse"><stop offset="0.5939" style="stop-color:__D__"/><stop offset="0.8962" style="stop-color:__L__"/></radialGradient><path style="fill:url(#__G__);" d="M58.92,50.57c-18.2,0.57-29.41-6.18-29.41-6.18s-0.31,43.57-0.23,46.24 c0.11,3.89,4.92,19.46,29.76,19.23c24.84-0.23,29.99-15.68,29.99-19.69c0-2.18-0.11-45.78-0.11-45.78S81,49.87,58.92,50.57z"/><path style="fill:#FFFFFF;" d="M91.73,47.06c0.24,2.87,4.54,0.98,8.79,1.07c4.65,0.1,7.45,2.04,7.69-0.64 c0.24-2.72-4.55-3.41-8.39-3.61C97.18,43.74,91.5,44.29,91.73,47.06z"/><path style="fill:#9E9E9E;" d="M92.1,52.42c-0.62,0.67-0.11,4.21,0.21,4.45c0.59,0.46,4.22-1.69,8.04-0.42 c6.22,2.06,5.46,6.18,5.83,6.1c0.39-0.08,1.37-6.94-3.85-9.77C98.4,50.66,92.72,51.75,92.1,52.42z"/><path style="fill:#FFFFFF;" d="M92.66,87.07c-0.73,0.64-0.41,2.99,2,2.95c2.72-0.05,6.53-0.91,9.66-4.62 c2.23-2.64,2.72-7.44,1.86-7.44s-2.45,4.9-6.85,7.21C95.29,87.29,93.43,86.39,92.66,87.07z"/><path style="fill:#9E9E9E;" d="M92.17,93.56l0.2,4.66c0,0,7.47,0.42,14.98-5.62c9.2-7.39,9.07-21.6,9.03-21.62 c-0.1-0.05-2.95,12.44-10.98,18.22C98.92,93.87,92.17,93.56,92.17,93.56z"/><path style="fill:__B__;" d="M62.69,61.89c-1.03,1.64-0.59,3.25,0.23,3.72c1.01,0.58,2.55-0.09,3.29-1.62 c0.65-1.34,0.65-2.81-0.57-3.38C64.68,60.16,63.59,60.45,62.69,61.89z"/><path style="fill:__B__;" d="M54.35,71.93c-1.07,0.85-0.65,2.16,0.06,3.09c0.76,1,2.21,1.42,3.01,0.71 c0.77-0.69,0.71-2.13-0.11-3.18C56.62,71.68,55.32,71.16,54.35,71.93z"/><path style="fill:__B__;" d="M53.11,81.31c-1.99,0.06-2.21,2.01-2.07,2.84c0.1,0.57,0.62,1.81,2.5,1.76s2.1-2.04,1.99-2.75 C55.4,82.45,54.87,81.26,53.11,81.31z"/><path style="fill:__B__;" d="M59.4,82.79c-0.97,0.03-1.88,0.92-1.62,2.35c0.26,1.39,1.19,1.73,1.99,1.62 c0.76-0.11,1.56-0.85,1.45-2.13C61.1,83.36,60.25,82.76,59.4,82.79z"/><path style="fill:__B__;" d="M63.5,89.76c-1.18,0-1.95,1.26-1.91,2.68c0.04,1.42,0.92,3.16,2.64,2.96 c1.22-0.14,1.87-2.15,1.58-3.33C65.53,90.89,64.72,89.76,63.5,89.76z"/><path style="fill:__B__;" d="M56.59,96.33c-1.34,0.4-0.91,2.7-0.73,3.25c0.24,0.73,0.89,2.11,2.36,1.79s1.18-2.27,0.65-3.49 C58.45,96.91,57.81,95.97,56.59,96.33z"/><path style="fill:#FADFB1;" d="M29.79,22.76c-0.32,0.32-6.26,1.11-6.1,6.5c0.16,5.39,5.95,7.21,8.24,8.01 c2.3,0.79,7.37,1.66,8.88,6.66c1.51,4.99,1.75,7.35,4.12,8.01c2.85,0.79,4.77-3.32,6.18-5.63c1.51-2.46,2.93-4.6,5.31-4.91 s16.09,0,24.02-1.98c7.93-1.98,14.37-6.49,14.03-13.08C94,17.21,81.4,18.16,81.4,18.16S76.44,5.73,63.16,4.13 c-16.41-1.98-20.13,8.32-20.13,8.32s-6.06-1.62-10.54,2.46C28.82,18.25,29.79,22.76,29.79,22.76z"/><path style="fill:#FFFFFF;" d="M44.69,17.13c-0.77,0.5-5.49-2.81-9.08,0.92c-3.03,3.16-0.75,6.13-1.7,7.32 c-1.3,1.62-5.93,0.99-5.61,4.39c0.32,3.41,4.97,3.76,7.38,4.47c2.27,0.66,4.55,1.65,6.73,3.56c2.27,1.99,1.49,7.16,3.82,7.64 c2.3,0.48,2.76-4.64,5.7-6.86c2.93-2.22,4.98-2.01,12.43-2.42c7.44-0.41,25.98-0.8,25.29-9.2c-0.55-6.74-8.48-4.2-10.86-5.39 c-2.38-1.19-5.2-11.64-16.73-13.24C50.08,6.67,45.97,16.31,44.69,17.13z"/><path style="fill:#FFFFFF;" d="M32.5,42.64c-0.34,1.91-0.54,46.26-0.54,46.26s-0.2,3.46,2.79,3.87c2.79,0.39,3.8-2.25,3.87-4.03 c0.08-1.78,0.46-41.53,0.39-43.31s-1.78-3.8-3.49-4.34S32.73,41.33,32.5,42.64z"/>';
+const BX_MUG =
+  '<path style="opacity:0.5;fill:#FFFFFF;" d="M108.69,45.31c-5.59-3.45-12.96-2.82-16.36-2.24v-3.96c0,0,2.36-0.87,2.11-3.72 c-0.25-2.85-6.82-3.1-6.82-3.1l-59.75-0.12c0,0-3.1,0.5-3.1,3.35S27,38.86,27,38.86s-0.74,58.51-0.99,60.12 c-0.25,1.61-1.98,8.06-2.48,10.16c-0.5,2.11,0,3.47,1.61,4.83c1.61,1.36,11.78,9.67,33.72,10.29c21.44,0.61,31.36-7.56,33.34-9.3 c1.22-1.06,1.98-3.1,1.61-4.59s-1.36-9.05-1.36-9.05l-0.1-4.32c1.64-0.13,3.69-0.41,5.55-1.01c6.2-1.98,13.55-7.5,15.99-14.01 C117.25,73.08,119.61,52.06,108.69,45.31z M101.13,81.63c-3,3.06-6.59,3.6-8.8,3.7V54.54c2.26-0.43,6.58-1.02,9.17,0.07 c2.36,0.99,3.72,2.6,4.46,6.2C106.4,62.88,107.21,75.43,101.13,81.63z"/><path style="opacity:0.7;fill:#E0E0E0;" d="M108.69,45.31c-5.59-3.45-12.96-2.82-16.36-2.24v-3.96c0,0,2.36-0.87,2.11-3.72 c-0.25-2.85-6.82-3.1-6.82-3.1l-59.75-0.12c0,0-3.1,0.5-3.1,3.35S27,38.86,27,38.86s-0.74,58.51-0.99,60.12 c-0.25,1.61-1.98,8.06-2.48,10.16c-0.5,2.11,0,3.47,1.61,4.83c1.61,1.36,11.78,9.67,33.72,10.29c21.44,0.61,31.36-7.56,33.34-9.3 c1.22-1.06,1.98-3.1,1.61-4.59s-1.36-9.05-1.36-9.05l-0.1-4.32c1.64-0.13,3.69-0.41,5.55-1.01c6.2-1.98,13.55-7.5,15.99-14.01 C117.25,73.08,119.61,52.06,108.69,45.31z M101.13,81.63c-3,3.06-6.59,3.6-8.8,3.7V54.54c2.26-0.43,6.58-1.02,9.17,0.07 c2.36,0.99,3.72,2.6,4.46,6.2C106.4,62.88,107.21,75.43,101.13,81.63z"/><polygon style="fill:#FFFFFF;" points="28.84,94.82 28.38,107.77 34.74,114.13 36.79,115.49 36.87,103.98 32.62,100.35 "/><path style="fill:#D5D5D5;" d="M26.49,109.36c0.08,0.53,5.15,5.91,15.15,9.24s22.27,3.48,33.7,0.83s15.75-9.47,15.75-9.47 s0.23-1.44-1.06-2.04s-4.39-0.68-6.44,1.44c-2.01,2.08-2.2,5.38-2.2,5.38s-2.2-4.24-7.5-3.18c-5.51,1.1-7.27,6.67-7.27,6.67 s-2.27-4.77-7.73-4.85c-5.45-0.08-8.48,5.6-8.48,5.6s0.91-6.51-5.83-8.33c-6.38-1.72-8.94,3.56-8.94,3.56s-0.27-5.2-3.26-6.97 C28.31,104.81,26.49,109.36,26.49,109.36z"/><polygon style="fill:#EBC990;" points="29.63,34.02 29.53,43.88 29.5,47.65 66.27,69.9 88.88,45.04 88.9,34.43 "/><path style="fill:#9D9D9C;" d="M29.95,92.34c0,0-1.93,0.11-1.48,2.63c0.27,1.46,5.84,16.94,31.02,16.71 c24.26-0.22,29.69-15.34,29.87-16.71c0.34-2.63-2.98-1.72-2.98-1.72L29.95,92.34z"/><radialGradient id="__G__" cx="60.3293" cy="13.4613" r="96.2252" gradientTransform="matrix(-0.0172 0.9999 -0.7492 -0.0129 71.452 -46.6856)" gradientUnits="userSpaceOnUse"><stop offset="0.5939" style="stop-color:__D__"/><stop offset="0.8962" style="stop-color:__L__"/></radialGradient><path style="fill:url(#__G__);" d="M58.92,50.57c-18.2,0.57-29.41-6.18-29.41-6.18s-0.31,43.57-0.23,46.24 c0.11,3.89,4.92,19.46,29.76,19.23c24.84-0.23,29.99-15.68,29.99-19.69c0-2.18-0.11-45.78-0.11-45.78S81,49.87,58.92,50.57z"/><path style="fill:#FFFFFF;" d="M91.73,47.06c0.24,2.87,4.54,0.98,8.79,1.07c4.65,0.1,7.45,2.04,7.69-0.64 c0.24-2.72-4.55-3.41-8.39-3.61C97.18,43.74,91.5,44.29,91.73,47.06z"/><path style="fill:#9E9E9E;" d="M92.1,52.42c-0.62,0.67-0.11,4.21,0.21,4.45c0.59,0.46,4.22-1.69,8.04-0.42 c6.22,2.06,5.46,6.18,5.83,6.1c0.39-0.08,1.37-6.94-3.85-9.77C98.4,50.66,92.72,51.75,92.1,52.42z"/><path style="fill:#FFFFFF;" d="M92.66,87.07c-0.73,0.64-0.41,2.99,2,2.95c2.72-0.05,6.53-0.91,9.66-4.62 c2.23-2.64,2.72-7.44,1.86-7.44s-2.45,4.9-6.85,7.21C95.29,87.29,93.43,86.39,92.66,87.07z"/><path style="fill:#9E9E9E;" d="M92.17,93.56l0.2,4.66c0,0,7.47,0.42,14.98-5.62c9.2-7.39,9.07-21.6,9.03-21.62 c-0.1-0.05-2.95,12.44-10.98,18.22C98.92,93.87,92.17,93.56,92.17,93.56z"/><path style="fill:__B__;" d="M62.69,61.89c-1.03,1.64-0.59,3.25,0.23,3.72c1.01,0.58,2.55-0.09,3.29-1.62 c0.65-1.34,0.65-2.81-0.57-3.38C64.68,60.16,63.59,60.45,62.69,61.89z"/><path style="fill:__B__;" d="M54.35,71.93c-1.07,0.85-0.65,2.16,0.06,3.09c0.76,1,2.21,1.42,3.01,0.71 c0.77-0.69,0.71-2.13-0.11-3.18C56.62,71.68,55.32,71.16,54.35,71.93z"/><path style="fill:__B__;" d="M53.11,81.31c-1.99,0.06-2.21,2.01-2.07,2.84c0.1,0.57,0.62,1.81,2.5,1.76s2.1-2.04,1.99-2.75 C55.4,82.45,54.87,81.26,53.11,81.31z"/><path style="fill:__B__;" d="M59.4,82.79c-0.97,0.03-1.88,0.92-1.62,2.35c0.26,1.39,1.19,1.73,1.99,1.62 c0.76-0.11,1.56-0.85,1.45-2.13C61.1,83.36,60.25,82.76,59.4,82.79z"/><path style="fill:__B__;" d="M63.5,89.76c-1.18,0-1.95,1.26-1.91,2.68c0.04,1.42,0.92,3.16,2.64,2.96 c1.22-0.14,1.87-2.15,1.58-3.33C65.53,90.89,64.72,89.76,63.5,89.76z"/><path style="fill:__B__;" d="M56.59,96.33c-1.34,0.4-0.91,2.7-0.73,3.25c0.24,0.73,0.89,2.11,2.36,1.79s1.18-2.27,0.65-3.49 C58.45,96.91,57.81,95.97,56.59,96.33z"/><path style="fill:#FADFB1;" d="M29.79,22.76c-0.32,0.32-6.26,1.11-6.1,6.5c0.16,5.39,5.95,7.21,8.24,8.01 c2.3,0.79,7.37,1.66,8.88,6.66c1.51,4.99,1.75,7.35,4.12,8.01c2.85,0.79,4.77-3.32,6.18-5.63c1.51-2.46,2.93-4.6,5.31-4.91 s16.09,0,24.02-1.98c7.93-1.98,14.37-6.49,14.03-13.08C94,17.21,81.4,18.16,81.4,18.16S76.44,5.73,63.16,4.13 c-16.41-1.98-20.13,8.32-20.13,8.32s-6.06-1.62-10.54,2.46C28.82,18.25,29.79,22.76,29.79,22.76z"/><path style="fill:#FFFFFF;" d="M44.69,17.13c-0.77,0.5-5.49-2.81-9.08,0.92c-3.03,3.16-0.75,6.13-1.7,7.32 c-1.3,1.62-5.93,0.99-5.61,4.39c0.32,3.41,4.97,3.76,7.38,4.47c2.27,0.66,4.55,1.65,6.73,3.56c2.27,1.99,1.49,7.16,3.82,7.64 c2.3,0.48,2.76-4.64,5.7-6.86c2.93-2.22,4.98-2.01,12.43-2.42c7.44-0.41,25.98-0.8,25.29-9.2c-0.55-6.74-8.48-4.2-10.86-5.39 c-2.38-1.19-5.2-11.64-16.73-13.24C50.08,6.67,45.97,16.31,44.69,17.13z"/><path style="fill:#FFFFFF;" d="M32.5,42.64c-0.34,1.91-0.54,46.26-0.54,46.26s-0.2,3.46,2.79,3.87c2.79,0.39,3.8-2.25,3.87-4.03 c0.08-1.78,0.46-41.53,0.39-43.31s-1.78-3.8-3.49-4.34S32.73,41.33,32.5,42.64z"/>';
 let BX_MUGN = 0;
 const bxMix = (h, t, k) => {
   const a = parseInt(h.slice(1), 16),
@@ -572,11 +525,7 @@ function bxTip(R, k) {
   const l =
     k === 'malts'
       ? a.map(
-          x =>
-            x.n +
-            ' — ' +
-            kF((+x.g || 0) / 1000, 3) +
-            (tot ? ' (' + nf(((+x.g || 0) / tot) * 100, 0) + ' %)' : '')
+          x => x.n + ' — ' + kF((+x.g || 0) / 1000, 3) + (tot ? ' (' + nf(((+x.g || 0) / tot) * 100, 0) + ' %)' : '')
         )
       : a.map(x => x.n + ' — ' + gF(+x.g || 0, 1) + ' · ' + tx(x.use || '') + (x.t ? ' ' + x.t + ' min' : ''));
   /* infobulle sur plusieurs lignes : traduite ici, morceau par morceau (le traducteur de la page compare le texte entier) */
@@ -607,7 +556,7 @@ function bxCards(L, flt) {
     /* 6.14.7 : clic sur la carte = fiche de la recette (lecture seule) ; crayon ✎ = ouvrir dans la conception ; plus d'œil */
     return `<div class="bcard${r.imp ? ' imp' : ''}${bxLand() ? ' land' : ''}" data-bi="${i}" title="Consulter la recette (lecture seule)"><div class="bact">${r.imp ? '' : `<button data-bedit="${i}" title="Modifier : ouvrir dans la conception">✎</button>`}${bxNeedRel(r) ? bxRelBtn(i) : ''}${bxOutBtns(i)}<button data-bcopy="${i}" title="Copier la recette (pour la modifier)">📄</button><button class="x" data-bdel="${i}" title="Supprimer">✕</button></div>
  <div class="bglass">${bxMug(bxColor(c.ebc))}</div><div class="bbody"><h4>${hh(r.name)}</h4><div class="bs">${hh((r.style || '').replace(/^\d+[A-Za-z]?\s+/, '')) || '&nbsp;'}</div><div class="bs">${bxType(R.impd && R.impd.type)}</div>
- <div class="bs bbr"><input class="bxb" data-bbr="${i}" size="${Math.max(8, String(r.brasseur || '-').length + 1)}" value="${esc(r.brasseur || '-')}" readonly tabindex="-1" title="Brasseur">${R.date ? '<span class="okc" title="Brassé le ' + fd(R.date) + '">✔</span>' : ''}</div>
+ <div class="bs bbr"><input class="bxb" data-bbr="${i}" size="${Math.max(8, String(r.brasseur || '-').length + 1)}" value="${esc(r.brasseur || '-')}" readonly tabindex="-1" title="Brasseur">${brOk(r.id)}</div>
  <div class="bmeta"><span title="${bxTip(R, 'malts')}">🌾 ${nm}</span><span title="${bxTip(R, 'hops')}">🌿 ${nh}</span><span title="Volume">💧 ${vF(r.vol, 1)}</span></div>
  <div class="bnum"><div><b>${dF(c.og)}</b><span>DI</span></div><div><b>${dF(c.fg)}</b><span>DF</span></div><div><b>${nf(c.ibu, 0)}</b><span>IBU</span></div><div><b>${nf(c.abv, 1)} %</b><span>Alcool</span></div></div></div></div>`;
   };
@@ -645,14 +594,14 @@ function bxMore() {
   }
 }
 function bxOpen(b) {
-  const had = courList().length /* avant le chargement (la Conception resynchronise la liste) */;
+  const had = courList().length; /* avant le chargement (la Conception resynchronise la liste) */
   S.kv.recipe = JSON.parse(JSON.stringify(b.recipe));
   S.kv.recipe.id = b.id;
   S.kv.equip.vol = b.vol;
   ensureMash();
   save();
   show('conception');
-  courAskReset(had) /* 6.12.0 : vider et recalculer la liste de courses ? */;
+  courAskReset(had); /* 6.12.0 : vider et recalculer la liste de courses ? */
 }
 document.addEventListener('click', e => {
   const c = e.target.closest && e.target.closest('.bcard');
@@ -690,7 +639,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const el = e.target,
     c = el && el.dataset && el.dataset.bf;
-  if (!c || el.classList.contains('sin')) return /* style : liste déroulante (6.14.7), filtre appliqué au choix */;
+  if (!c || el.classList.contains('sin')) return; /* style : liste déroulante (6.14.7), filtre appliqué au choix */
   FLT.biblio = FLT.biblio || {};
   FLT.biblio[c] = el.value;
   const p = el.selectionStart;
@@ -734,7 +683,14 @@ function bxUnres(R) {
   return o;
 }
 /* 6.11.0 : recette importée sans nom de brasseur (vide ou « - ») : le bouton ↻ demande aussi le brasseur */
-const bxNoBrewer = b => !!(b && b.imp && !String(b.brasseur || '').replace(/^\s*-\s*$/, '').trim()),
+const bxNoBrewer = b =>
+    !!(
+      b &&
+      b.imp &&
+      !String(b.brasseur || '')
+        .replace(/^\s*-\s*$/, '')
+        .trim()
+    ),
   bxNeedRel = b => !!b && (bxNoBrewer(b) || bxUnres(b.recipe).length > 0);
 const bxRelBtn = i => {
   const b = S.biblio[i],
@@ -750,7 +706,9 @@ const bxRelBtn = i => {
 async function bxAskBrewer(i) {
   const b = S.biblio[i];
   const v = await bcPrompt(
-    'Le nom du brasseur n’est pas indiqué pour la recette « ' + b.name + ' ».\nQui l’a brassée ? (laisser vide si inconnu : « - »)',
+    'Le nom du brasseur n’est pas indiqué pour la recette « ' +
+      b.name +
+      ' ».\nQui l’a brassée ? (laisser vide si inconnu : « - »)',
     { title: 'Nom du brasseur', ok: 'Valider', cancel: 'Passer', placeholder: 'Nom du brasseur', list: bxBrewerNames() }
   );
   const nv = (v && v.trim()) || '';
@@ -758,11 +716,12 @@ async function bxAskBrewer(i) {
   b.brasseur = nv;
   if (b.recipe) b.recipe.brasseur = nv;
   if (S.kv.recipe && S.kv.recipe.id === b.id) S.kv.recipe.brasseur = nv;
-  try {
-    const h = { id: b.id, name: b.name, date: b.date, code: withRec(b, () => htmlCode()) },
-      j = S.html.findIndex(z => z.id === b.id);
-    j >= 0 ? (S.html[j] = h) : S.html.push(h);
-  } catch (e) {}
+  if (htmlOn())
+    try {
+      const h = { id: b.id, name: b.name, date: b.date, code: withRec(b, () => htmlCode()) },
+        j = S.html.findIndex(z => z.id === b.id);
+      j >= 0 ? (S.html[j] = h) : S.html.push(h);
+    } catch (e) {}
   save();
   return true;
 }
@@ -864,7 +823,9 @@ function bxRelink(i, map) {
   const pick = (t, nm) => {
     if (map) {
       const v = map[t + '|' + nm];
-      return v ? (S[t] || []).find(x => x.name === v) || (t === 'ings' && (S.conso || []).find(x => x.name === v)) || null : null;
+      return v
+        ? (S[t] || []).find(x => x.name === v) || (t === 'ings' && (S.conso || []).find(x => x.name === v)) || null
+        : null;
     }
     return bxFind(t, nm);
   };
@@ -906,11 +867,12 @@ function bxRelink(i, map) {
     if (rest.length) bxToFind(rest);
   }
   if (n) {
-    try {
-      const h = { id: b.id, name: b.name, date: b.date, code: withRec(b, () => htmlCode()) },
-        j = S.html.findIndex(z => z.id === b.id);
-      j >= 0 ? (S.html[j] = h) : S.html.push(h);
-    } catch (e) {}
+    if (htmlOn())
+      try {
+        const h = { id: b.id, name: b.name, date: b.date, code: withRec(b, () => htmlCode()) },
+          j = S.html.findIndex(z => z.id === b.id);
+        j >= 0 ? (S.html[j] = h) : S.html.push(h);
+      } catch (e) {}
     if (S.kv.recipe && S.kv.recipe.id === b.id) S.kv.recipe = JSON.parse(JSON.stringify(R));
     const E = S.kv.equip;
     if (E.arech) E.arech = E.arech.filter(y => !gone.some(g => g[0] === y.t && bxNorm(g[1]) === bxNorm(y.n)));
@@ -982,7 +944,7 @@ document.addEventListener(
     const n = await bxRelinkAsk([i]);
     if (n === null) {
       if (br) {
-        biblio() /* brasseur saisi, correspondance remise à plus tard : la ligne affiche le nouveau nom */;
+        biblio(); /* brasseur saisi, correspondance remise à plus tard : la ligne affiche le nouveau nom */
         notify('bbr', '✔ Brasseur de « ' + b.name + ' » : ' + b.brasseur, 'ok');
       }
       return;
@@ -1006,9 +968,177 @@ document.addEventListener(
   },
   true
 );
-/* 6.12.0 : boutons PDF et export beer.xml d'une recette (liste et cartes) */
+/* 6.16.3 : boutons Export et mail d'une recette (liste et cartes ; remplacent les boutons PDF et beer.xml de la 6.12.0) */
 const bxOutBtns = i =>
-  `<button class="pen" data-bpdf="${i}" title="Créer le PDF de la recette">${ic('pdf')}</button><button class="pen" data-bxml="${i}" title="Exporter la recette au format beer.xml">${ic('fexport')}</button>`;
+  `<button class="pen" data-bexp="${i}" title="Exporter la recette (PDF, beer.xml, BeerJSON)">${ic('fexport')}</button><button class="pen" data-bmail="${i}" title="Envoyer la recette par mail (PDF, beer.xml, BeerJSON)">${ic('mail')}</button>`;
+/* 6.16.3 : export d'une recette au format BeerJSON 1.0 (fichier <nom>.json) */
+function bxJson(b) {
+  const R = b.recipe || {},
+    E = S.kv.equip,
+    n = (v, d) => {
+      const f = +v;
+      return isFinite(f) ? +f.toFixed(d ?? 4) : 0;
+    },
+    q = (unit, value, d) => ({ unit, value: n(value, d) }),
+    c = (() => {
+      let r = { og: 1, fg: 1, ibu: 0, ebc: 0, abv: 0 };
+      try {
+        withRec(b, () => (r = compute()));
+      } catch (e) {}
+      return r;
+    })(),
+    mash = R.mash || [],
+    boil = mash.find(m => m.role === 'boil'),
+    boilT = n(boil ? boil.m : 60, 0);
+  const ferm = (R.malts || []).map(m => {
+    const d = find('malts', m.n) || {},
+      o = {
+        name: d.name || m.n,
+        type: 'grain',
+        color: q('EBC', d.ebc || 0, 1),
+        amount: q('kg', (+m.g || 0) / 1000)
+      };
+    if (+d.potentiel) o.yield = { fine_grind: q('%', (+d.potentiel || 0) / 3.846, 1) };
+    if (d.maltier) o.producer = d.maltier;
+    return o;
+  });
+  const hops = (R.hops || []).map(h => {
+    const d = find('hops', h.n) || {},
+      a = d.alpha_min != null ? ((+d.alpha_min || 0) + (+d.alpha_max || 0)) / 2 : 0,
+      dry = h.use === 'Dry hop',
+      t = h.use === 'First Wort' ? boilT : +h.t || 0;
+    return {
+      name: d.name || h.n,
+      alpha_acid: q('%', a, 2),
+      amount: q('g', +h.g || 0, 2),
+      timing: dry
+        ? { use: 'add_to_fermentation', duration: q('day', t, 1) }
+        : { use: 'add_to_boil', duration: q('min', t, 1) }
+    };
+  });
+  const yeasts = (R.yeasts || []).map(y => {
+    const d = find('yeasts', y.n) || {},
+      at = d.att_min != null ? ((+d.att_min || 0) + (+d.att_max || 0)) / 2 : null,
+      o = { name: d.name || y.n, type: 'ale', form: 'dry', amount: q('g', (+y.g || 1) * 11, 1) };
+    if (d.labo) o.producer = d.labo;
+    if (at != null) o.attenuation = q('%', at, 1);
+    return o;
+  });
+  const miscs = (R.ings || []).map(m => ({
+    name: m.n,
+    type: 'other',
+    amount: q('g', +m.g || 0, 2),
+    timing: { use: 'add_to_boil' }
+  }));
+  const steps = mash
+    .filter(m => !m.role && !m.cold && (m.t !== '' || m.m !== ''))
+    .map(m => ({
+      name: m.k || 'Palier',
+      type: 'infusion',
+      step_temperature: q('C', m.t, 1),
+      step_time: q('min', m.m, 0)
+    }));
+  const rec = {
+    name: b.name || R.name || 'Recette',
+    type: 'all grain',
+    author: b.brasseur || R.brasseur || '-',
+    batch_size: q('l', b.vol || E.vol, 2),
+    efficiency: { brewhouse: q('%', E.eff, 1) },
+    style: {
+      name: b.style || R.style || '',
+      category: b.style || R.style || '',
+      style_guide: 'BJCP 2021',
+      type: 'beer'
+    },
+    ingredients: { fermentable_additions: ferm, hop_additions: hops, culture_additions: yeasts },
+    mash: { name: 'Empâtage', grain_temperature: q('C', 20, 1), mash_steps: steps },
+    boil: { boil_time: q('min', boilT, 0) },
+    original_gravity: q('sg', c.og, 3),
+    final_gravity: q('sg', c.fg, 3),
+    alcohol_by_volume: q('%', c.abv, 1),
+    ibu_estimate: { method: ibuF() },
+    color_estimate: q('EBC', c.ebc, 0)
+  };
+  if (miscs.length) rec.ingredients.miscellaneous_additions = miscs;
+  if (R.notes) rec.notes = R.notes;
+  return JSON.stringify({ beerjson: { version: 1, recipes: [rec] } }, null, 2) + '\n';
+}
+/* 6.16.3 : fichiers d'une recette dans les formats choisis ('pdf', 'xml', 'json') → [{ name, blob }] */
+async function bxFiles(b, fmts) {
+  const out = [];
+  for (const k of fmts) {
+    if (k === 'pdf') {
+      const r = await api('api/pdf', {
+        method: 'POST',
+        headers: { 'X-OpenMaltForge': '1', 'Content-Type': 'text/html; charset=utf-8' },
+        body: bxPdfDoc(b)
+      });
+      out.push({ name: bxFileName(b, '.pdf'), blob: await r.blob() });
+    } else if (k === 'xml')
+      out.push({ name: bxFileName(b, '.xml'), blob: new Blob([bxXml(b)], { type: 'application/xml' }) });
+    else if (k === 'json')
+      out.push({ name: bxFileName(b, '.json'), blob: new Blob([bxJson(b)], { type: 'application/json' }) });
+  }
+  return out;
+}
+const bxB64 = blob =>
+  new Promise((res, rej) => {
+    const f = new FileReader();
+    f.onload = () => res(String(f.result).replace(/^data:[^,]*,/, ''));
+    f.onerror = () => rej(f.error);
+    f.readAsDataURL(blob);
+  });
+/* 6.16.3 : bouton Export (mail = false) ou mail (mail = true) : fenêtre des formats (plusieurs choix), puis
+   téléchargement des fichiers ou fenêtre de rédaction du logiciel de mail avec les fichiers joints */
+async function bxShare(i, mail, btn) {
+  const b = S.biblio[i];
+  if (!b) return;
+  const fmts = await bcForm(mail ? 'Formats des fichiers à joindre au mail :' : 'Formats des fichiers à exporter :', {
+    title: mail ? 'Envoyer la recette par mail' : 'Exporter la recette',
+    ok: mail ? 'Envoyer' : 'Exporter',
+    ico: ic(mail ? 'mail' : 'fexport'),
+    body: `<div class="bxfmt">${[
+      ['pdf', 'PDF'],
+      ['xml', 'beer.xml'],
+      ['json', 'BeerJSON']
+    ]
+      .map(([k, l]) => `<label><input type="checkbox" value="${k}"> ${l}</label>`)
+      .join('')}</div>`,
+    collect: d => {
+      const v = [...d.querySelectorAll('.bxfmt input:checked')].map(x => x.value);
+      if (!v.length) {
+        notify('bxshare', '⚠ Choisissez au moins un format.', 'err');
+        return undefined;
+      }
+      return v;
+    }
+  });
+  if (!fmts) return;
+  if (btn) btn.disabled = true;
+  try {
+    const files = await bxFiles(b, fmts);
+    if (!mail) {
+      for (const f of files) {
+        bxDownload(f.blob, f.name);
+        await new Promise(r => setTimeout(r, 300));
+      }
+      notify('bxshare', '✔ Fichier(s) exporté(s) : ' + files.map(f => f.name).join(', '), 'ok');
+      return;
+    }
+    const body = { sujet: tx('Recette : {*}').replace('{*}', b.name || ''), fichiers: [] };
+    for (const f of files) body.fichiers.push({ nom: f.name, b64: await bxB64(f.blob) });
+    await api('api/mail', {
+      method: 'POST',
+      headers: { 'X-OpenMaltForge': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    notify('bxshare', '✔ Mail préparé dans votre logiciel de messagerie : ' + files.map(f => f.name).join(', '), 'ok');
+  } catch (e) {
+    notify('bxshare', '⚠ ' + (mail ? 'Envoi' : 'Export') + ' impossible : ' + ((e && e.message) || e), 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
 /* 6.12.0 : export d'une recette de la bibliothèque au format BeerXML 1.0 (fichier <nom>.xml, relisible par l'import) */
 function bxXml(b) {
   const R = b.recipe || {},
@@ -1064,7 +1194,7 @@ function bxXml(b) {
     )
     .join('');
   const steps = mash
-    .filter(m => !m.role && (m.t !== '' || m.m !== ''))
+    .filter(m => !m.role && !m.cold && (m.t !== '' || m.m !== ''))
     .map(
       m =>
         `<MASH_STEP>${tag('NAME', m.k || 'Palier')}<VERSION>1</VERSION><TYPE>Infusion</TYPE>${tag('STEP_TEMP', n(m.t, 1))}${tag('STEP_TIME', n(m.m, 0))}</MASH_STEP>`
@@ -1093,7 +1223,9 @@ function bxXml(b) {
 }
 /* nom de fichier sûr pour une recette (sans / \ : * ? " < > |) */
 const bxFileName = (b, ext) =>
-  (String(b.name || 'recette').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim() || 'recette') + ext;
+  (String(b.name || 'recette')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_')
+    .trim() || 'recette') + ext;
 function bxDownload(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1102,13 +1234,6 @@ function bxDownload(blob, name) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
-function bxExportOne(i) {
-  const b = S.biblio[i];
-  if (!b) return;
-  const f = bxFileName(b, '.xml');
-  bxDownload(new Blob([bxXml(b)], { type: 'application/xml' }), f);
-  notify('bxexp', '✔ Recette exportée : ' + f, 'ok');
 }
 /* 6.12.0 : recette en PDF = feuille de brassage au visuel « Classique » (couleurs par défaut), page autonome :
    feuille de style de l'application, polices de la feuille (Inter, Anton, Oswald, Bangers) intégrées depuis la base, icônes
@@ -1120,7 +1245,8 @@ function bxPdfFonts() {
     out = [];
   (E.fonts || []).forEach(u =>
     lblFontFams(u.n).forEach(fam => {
-      const src = fontSrc(u) /* 6.14.30 : fichier lu par /api/police (adresse absolue : page servie par /api/pdfsrc/…) */;
+      const src =
+        fontSrc(u); /* 6.14.30 : fichier lu par /api/police (adresse absolue : page servie par /api/pdfsrc/…) */
       if (!BX_PDF_FAMS.includes(fam) || seen.has(fam) || !src) return;
       seen.add(fam);
       out.push(`@font-face{font-family:'${fam}';src:url(${src});font-weight:100 900;font-style:normal}`);
@@ -1187,7 +1313,19 @@ function omfPaginate() {
       }
       cur().push(
         '<div class="cols">' +
-          take.map(function (c) { return '<div>' + c.t.map(function (x) { return x.html; }).join('') + '</div>'; }).join('') +
+          take
+            .map(function (c) {
+              return (
+                '<div>' +
+                c.t
+                  .map(function (x) {
+                    return x.html;
+                  })
+                  .join('') +
+                '</div>'
+              );
+            })
+            .join('') +
           '</div>'
       );
       used += Math.max(take[0].u, take[1].u) + extra;
@@ -1202,7 +1340,11 @@ function omfPaginate() {
     .map(function (p, i) {
       return (
         '<div class="shpage sd-classique">' +
-        p.map(function (x) { return x === null ? num(T.run, i + 1) : x; }).join('') +
+        p
+          .map(function (x) {
+            return x === null ? num(T.run, i + 1) : x;
+          })
+          .join('') +
         num(T.foot, i + 1) +
         '</div>'
       );
@@ -1219,7 +1361,7 @@ function bxPdfDoc(b) {
     P = withRec(b, () => sheetPdfParts(sheetData())),
     box = document.createElement('div');
   box.innerHTML = P.head + P.blocks.join('') + P.run.split('§n§/§N§').join('2/2');
-  if (typeof icoTree === 'function') icoTree(box) /* caractères ✔ 🍺… → icônes, comme à l'écran */;
+  if (typeof icoTree === 'function') icoTree(box); /* caractères ✔ 🍺… → icônes, comme à l'écran */
   const ico = t => {
       const d = document.createElement('div');
       d.innerHTML = t;
@@ -1241,33 +1383,14 @@ table.proc td:not(:first-child),table.proc th:not(:first-child){text-align:right
 </style></head><body><div class="shwrap" id="omfwrap" style="--ac:${SHDEF.acc}"><div class="shpage sd-classique" id="omfsrc">${box.innerHTML}</div></div>
 <script type="application/json" id="omftpl">${tpl}</script><script>${omfPaginate.toString()}</script></body></html>`;
 }
-async function bxPdfOne(i, btn) {
-  const b = S.biblio[i];
-  if (!b) return;
-  if (btn) btn.disabled = true;
-  try {
-    const r = await api('api/pdf', {
-      method: 'POST',
-      headers: { 'X-OpenMaltForge': '1', 'Content-Type': 'text/html; charset=utf-8' },
-      body: bxPdfDoc(b)
-    });
-    const f = bxFileName(b, '.pdf');
-    bxDownload(await r.blob(), f);
-    notify('bxpdf', '✔ PDF créé : ' + f, 'ok');
-  } catch (e) {
-    notify('bxpdf', '⚠ PDF impossible : ' + ((e && e.message) || e), 'err');
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
 document.addEventListener(
   'click',
   e => {
-    const t = e.target.closest && e.target.closest('[data-bpdf],[data-bxml]');
+    const t = e.target.closest && e.target.closest('[data-bexp],[data-bmail]');
     if (!t) return;
     e.stopPropagation();
-    if (t.dataset.bpdf !== undefined) bxPdfOne(+t.dataset.bpdf, t);
-    else bxExportOne(+t.dataset.bxml);
+    if (t.dataset.bexp !== undefined) bxShare(+t.dataset.bexp, false, t);
+    else bxShare(+t.dataset.bmail, true, t);
   },
   true
 );

@@ -1,4 +1,4 @@
-# OpenMaltForge v6.15.12
+# OpenMaltForge v6.17.1
 
 [Documentation française](README.fr.md)
 

@@ -61,11 +61,11 @@ const shLn = (k, n) => Array.from({ length: n }, (_, i) => `<div class="ln">${sh
 const SM = {
   head(X, d) {
     const { R, E, b } = X;
-    return `<header class="shhead">${E.logo ? `<img src="${E.logo}" class="shlogo" alt="">` : ''}<div class="shtit"><small>Feuille de brassage${E.name ? ' · ' + hh(E.name) : ''}</small><h2>${hh(R.name || 'Sans nom')}</h2><div class="shsub">${hh(R.style || '—')} &nbsp;|&nbsp; ${b.V} L &nbsp;|&nbsp; brassé le ${fd(R.date)}${R.embou ? ' &nbsp;|&nbsp; embouteillé le ' + fd(R.embou) : ''}</div></div></header>`;
+    return `<header class="shhead">${E.logo ? `<img src="${E.logo}" class="shlogo" alt="">` : ''}<div class="shtit"><small>Feuille de brassage${E.name ? ' · ' + hh(E.name) : ''}</small><h2>${hh(R.name || 'Sans nom')}</h2><div class="shsub">${hh(R.style || '—')} &nbsp;|&nbsp; ${b.V} L${recDt(R).date ? ' &nbsp;|&nbsp; brassé le ' + fd(recDt(R).date) : ''}${recDt(R).embou ? ' &nbsp;|&nbsp; embouteillé le ' + fd(recDt(R).embou) : ''}</div></div></header>`;
   },
   run(X, d, n, N) {
     const { R } = X;
-    return `<div class="shrun"><b>${hh(R.name || 'Brassin')}</b><span>${hh(R.style || '')} — ${fd(R.date)}</span><i>${n}/${N}</i></div>`;
+    return `<div class="shrun"><b>${hh(R.name || 'Brassin')}</b><span>${hh(R.style || '')}${recDt(R).date ? ' — ' + fd(recDt(R).date) : ''}</span><i>${n}/${N}</i></div>`;
   },
   kpi(X) {
     const { c } = X,
@@ -158,7 +158,7 @@ const SM = {
         R.hops.map((h, i) => [
           hh(h.n),
           gN(h.g, 1),
-          h.use,
+          hh(h.use),
           h.t,
           nf(c.ibus[i], 1) + shPb(((+c.ibus[i] || 0) / mx) * 100)
         ]),
@@ -204,16 +204,16 @@ const SM = {
       '',
       'Paliers d’empâtage',
       pdf
-        ? shT(['Palier', tU(), 'Temps'], R.mash.map(r => [r.k, r.t === '' ? '-' : tN(r.t), r.m === '' ? '-' : r.m]), 'num2 mash')
+        ? shT(['Palier', tU(), 'Temps'], R.mash.map(r => [hh(r.k), r.t === '' ? '-' : tN(r.t), r.m === '' ? '-' : r.m]), 'num2 mash')
         : shT(
             ['Palier', tU() + ' prévu', 'Min prévu', tU() + ' réel', 'Min réel'],
-            R.mash.map((r, i) => [r.k, r.t === '' ? '-' : tN(r.t), r.m === '' ? '-' : r.m, shIn('pt' + i), shIn('pm' + i)]),
+            R.mash.map((r, i) => [hh(r.k), r.t === '' ? '-' : tN(r.t), r.m === '' ? '-' : r.m, shIn('pt' + i), shIn('pm' + i)]),
             'num2 mash'
           )
     );
   },
   curve(X) {
-    return shCard('wide', 'Courbe de température', `<div class="curve">${curveSvg()}</div>`);
+    return shCard('wide', 'Courbe de température', `<div class="curve">${curveSvg(60)}</div>`);
   },
   band(X) {
     const { c, b } = X,
@@ -289,7 +289,7 @@ const stp = (n, h) => `<div class="stp"><i>${n}</i><div>${h}</div></div>`;
 function rkSide(X) {
   const { R, E, b, c } = X,
     k = (l, v, u) => `<div class="rk1"><b>${v}</b><small>${l}${u ? ' · ' + u : ''}</small></div>`;
-  return `<aside class="rkside">${E.logo ? `<img src="${E.logo}" class="shlogo" alt="">` : ''}<small>Feuille de brassage${E.name ? ' · ' + hh(E.name) : ''}</small><h2>${hh(R.name || 'Sans nom')}</h2><div class="shsub">${hh(R.style || '—')}<br>${b.V} L · ${fd(R.date)}${R.embou ? '<br>embouteillé le ' + fd(R.embou) : ''}</div><div class="rks">${k('Densité init.', dF(c.og))}${k('Densité finale', dF(c.fg))}${k('Alcool', nf(c.abv, 1), '% vol.')}${k('Amertume', nf(c.ibu, 0), 'IBU')}${k('Couleur', cN(c.ebc), UN('col'))}</div></aside>`;
+  return `<aside class="rkside">${E.logo ? `<img src="${E.logo}" class="shlogo" alt="">` : ''}<small>Feuille de brassage${E.name ? ' · ' + hh(E.name) : ''}</small><h2>${hh(R.name || 'Sans nom')}</h2><div class="shsub">${hh(R.style || '—')}<br>${b.V} L${recDt(R).date ? ' · ' + fd(recDt(R).date) : ''}${recDt(R).embou ? '<br>embouteillé le ' + fd(recDt(R).embou) : ''}</div><div class="rks">${k('Densité init.', dF(c.og))}${k('Densité finale', dF(c.fg))}${k('Alcool', nf(c.abv, 1), '% vol.')}${k('Amertume', nf(c.ibu, 0), 'IBU')}${k('Couleur', cN(c.ebc), UN('col'))}</div></aside>`;
 }
 const SCOLS = (a, b) => `<div class="cols"><div>${a.join('')}</div><div>${b.join('')}</div></div>`;
 const shFootHtml = (n, N) =>
@@ -456,6 +456,7 @@ function sheetScreen() {
  <div class="lblside noprint" id="sdside"><h3>Présentations</h3>${SDESIGNS.map(d => `<button class="fmt${d.id === id ? ' sel' : ''}" data-sd="${d.id}"><span class="th">${sdThumb(d.id, d.id === id)}</span><span class="ft"><b>${d.n}</b><small>${d.d}</small></span></button>`).join('')}</div></div>`;
   shApply();
   shFit();
+  brLock();
   window.onresize = () => {
     if (document.getElementById('shwrap')) shFit();
   };
@@ -487,6 +488,7 @@ document.addEventListener('click', e => {
     document.getElementById('shwrap').innerHTML = sheetPages(sheetData(), R.sdesign);
     shApply();
     shFit();
+    brLock();
   }
 });
 document.addEventListener('input', e => {

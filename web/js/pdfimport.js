@@ -602,7 +602,6 @@ function pdUnknown(list) {
     d.miscs.forEach(x => {
       if (!bxMatch('ings', x.n) && !find('ings', x.n)) add('ings', x.n, d.name);
     });
-    if (d.style && !find('styles', bxStyle(d.style))) add('styles', d.style, d.name);
   }
   return [...m.values()];
 }
@@ -632,7 +631,7 @@ async function pdMapDlg(unk, o) {
         (unk.length > 1 ? 's' : '') +
         ' de l’import n’' +
         (unk.length > 1 ? 'existent' : 'existe') +
-        ' pas dans la base sous ce nom.\nPour chacun, choisissez l’ingrédient correspondant dans la liste de la base (saisissez quelques lettres pour filtrer). Laissez le champ vide si l’ingrédient n’existe pas : il restera en texte et sera ajouté à la liste « À rechercher » (Paramètres). Pour un style inconnu, choisissez le style de la base ; vide = le style reste en texte. Vous pouvez choisir n’importe quel composant de la base (malt, houblon, levure, ingrédient, consommable) : l’élément sera rangé dans la catégorie du composant choisi. Une suggestion est pré-remplie quand un nom proche existe.',
+        ' pas dans la base sous ce nom.\nPour chacun, choisissez l’ingrédient correspondant dans la liste de la base (saisissez quelques lettres pour filtrer). Laissez le champ vide si l’ingrédient n’existe pas : il restera en texte et sera ajouté à la liste « À rechercher » (Paramètres). Vous pouvez choisir n’importe quel composant de la base (malt, houblon, levure, ingrédient, consommable) : l’élément sera rangé dans la catégorie du composant choisi. Une suggestion est pré-remplie quand un nom proche existe.',
     {
       title: o.title || 'Correspondance des ingrédients',
       ok: o.ok || 'Valider',

@@ -41,7 +41,7 @@ const ARP = {
       hops: 'name = nom exact donné ci-dessus ; alpha_min / alpha_max = acides alpha en % (fourchette du fabricant ; si une seule valeur, la mettre dans les deux) ; citrus, tropical_fruit, stone_fruit, berry, floral, grassy, herbal, spice, resin_pin = notes aromatiques entières de 0 à 5 ; prix_g = prix en €/g ; 0 si introuvable.',
       yeasts:
         'name = nom exact donné ci-dessus ; labo = laboratoire ; att_min / att_max = atténuation apparente en % ; floc_min / floc_max = floculation en % (ex. moyenne = 30 à 50) ; t_min / t_max = température de fermentation en °C ; fruits_tropicaux, banane, pomme_verte, clou_girofle, acide, poivre, alcoolise, neutre, pomme_rouge = notes aromatiques entières de 0 à 5 ; prix_sachet = prix du sachet en € ; 0 si introuvable.',
-      ings: "name = nom exact donné ci-dessus ; type = nature (clarifiant, sel minéral, épice, acide, nutriment de levure, sucre, fruit…) ; dose_g_L = dose habituelle en g par litre ; usage = moment d'ajout (empâtage, ébullition, fin d'ébullition, fermentation…) ; prix_g = prix en €/g ; 0 si introuvable."
+      ings: "name = nom exact donné ci-dessus ; type = nature (clarifiant, sel minéral, épice, acide, nutriment de levure, sucre, fruit…) ; dose_g_L = dose habituelle en g par litre ; usage = moment d'ajout, un de : Empâtage, Ébullition, Fin d'ébullition, Fermenteur, Embouteillage ; potentiel = pour un sucre seulement, points de densité en L°/kg (sucre blanc 384), sinon vide ; fermentescible = pour un sucre seulement, part fermentescible en % (lactose 0), sinon vide ; prix_g = prix en €/g ; 0 si introuvable."
     }
   },
   en: {
@@ -63,7 +63,7 @@ const ARP = {
       hops: 'name = exact name given above; alpha_min / alpha_max = alpha acids in % (manufacturer range; if only one value, put it in both); citrus, tropical_fruit, stone_fruit, berry, floral, grassy, herbal, spice, resin_pin = whole aroma scores from 0 to 5; prix_g = price in €/g; 0 if not found.',
       yeasts:
         'name = exact name given above; labo = laboratory; att_min / att_max = apparent attenuation in %; floc_min / floc_max = flocculation in % (e.g. medium = 30 to 50); t_min / t_max = fermentation temperature in °C; fruits_tropicaux, banane, pomme_verte, clou_girofle, acide, poivre, alcoolise, neutre, pomme_rouge = whole aroma scores from 0 to 5; prix_sachet = price per sachet in €; 0 if not found.',
-      ings: 'name = exact name given above; type = nature (fining, mineral salt, spice, acid, yeast nutrient, sugar, fruit…); dose_g_L = usual dose in g per litre; usage = time of addition (mash, boil, end of boil, fermentation…); prix_g = price in €/g; 0 if not found.'
+      ings: 'name = exact name given above; type = nature (fining, mineral salt, spice, acid, yeast nutrient, sugar, fruit…); dose_g_L = usual dose in g per litre; usage = time of addition, one of: Mash, Boil, End of boil, Fermenter, Bottling; potentiel = for a sugar only, gravity points in L°/kg (white sugar 384), otherwise empty; fermentescible = for a sugar only, fermentable share in % (lactose 0), otherwise empty; prix_g = price in €/g; 0 if not found.'
     }
   },
   es: {
@@ -85,7 +85,7 @@ const ARP = {
       hops: 'name = nombre exacto indicado arriba; alpha_min / alpha_max = ácidos alfa en % (rango del fabricante; si solo hay un valor, ponerlo en ambos); citrus, tropical_fruit, stone_fruit, berry, floral, grassy, herbal, spice, resin_pin = notas aromáticas enteras de 0 a 5; prix_g = precio en €/g; 0 si no se encuentra.',
       yeasts:
         'name = nombre exacto indicado arriba; labo = laboratorio; att_min / att_max = atenuación aparente en %; floc_min / floc_max = floculación en % (p. ej. media = 30 a 50); t_min / t_max = temperatura de fermentación en °C; fruits_tropicaux, banane, pomme_verte, clou_girofle, acide, poivre, alcoolise, neutre, pomme_rouge = notas aromáticas enteras de 0 a 5; prix_sachet = precio del sobre en €; 0 si no se encuentra.',
-      ings: 'name = nombre exacto indicado arriba; type = naturaleza (clarificante, sal mineral, especia, ácido, nutriente de levadura, azúcar, fruta…); dose_g_L = dosis habitual en g por litro; usage = momento de adición (maceración, hervido, fin del hervido, fermentación…); prix_g = precio en €/g; 0 si no se encuentra.'
+      ings: 'name = nombre exacto indicado arriba; type = naturaleza (clarificante, sal mineral, especia, ácido, nutriente de levadura, azúcar, fruta…); dose_g_L = dosis habitual en g por litro; usage = momento de adición, uno de: Maceración, Hervido, Fin del hervido, Fermentador, Embotellado; potentiel = solo para un azúcar, puntos de densidad en L°/kg (azúcar blanco 384), si no vacío; fermentescible = solo para un azúcar, parte fermentable en % (lactosa 0), si no vacío; prix_g = precio en €/g; 0 si no se encuentra.'
     }
   },
   it: {
@@ -107,7 +107,7 @@ const ARP = {
       hops: 'name = nome esatto indicato sopra; alpha_min / alpha_max = alfa acidi in % (intervallo del produttore; se c’è un solo valore, metterlo in entrambi); citrus, tropical_fruit, stone_fruit, berry, floral, grassy, herbal, spice, resin_pin = note aromatiche intere da 0 a 5; prix_g = prezzo in €/g; 0 se introvabile.',
       yeasts:
         'name = nome esatto indicato sopra; labo = laboratorio; att_min / att_max = attenuazione apparente in %; floc_min / floc_max = flocculazione in % (es. media = da 30 a 50); t_min / t_max = temperatura di fermentazione in °C; fruits_tropicaux, banane, pomme_verte, clou_girofle, acide, poivre, alcoolise, neutre, pomme_rouge = note aromatiche intere da 0 a 5; prix_sachet = prezzo della bustina in €; 0 se introvabile.',
-      ings: 'name = nome esatto indicato sopra; type = natura (chiarificante, sale minerale, spezia, acido, nutriente per lievito, zucchero, frutta…); dose_g_L = dose abituale in g per litro; usage = momento di aggiunta (ammostamento, bollitura, fine bollitura, fermentazione…); prix_g = prezzo in €/g; 0 se introvabile.'
+      ings: 'name = nome esatto indicato sopra; type = natura (chiarificante, sale minerale, spezia, acido, nutriente per lievito, zucchero, frutta…); dose_g_L = dose abituale in g per litro; usage = momento di aggiunta, uno tra: Ammostamento, Bollitura, Fine bollitura, Fermentatore, Imbottigliamento; potentiel = solo per uno zucchero, punti di densità in L°/kg (zucchero bianco 384), altrimenti vuoto; fermentescible = solo per uno zucchero, parte fermentescibile in % (lattosio 0), altrimenti vuoto; prix_g = prezzo in €/g; 0 se introvabile.'
     }
   },
   pt: {
@@ -129,7 +129,7 @@ const ARP = {
       hops: 'name = nome exato indicado acima; alpha_min / alpha_max = ácidos alfa em % (intervalo do fabricante; se só houver um valor, pô-lo nos dois); citrus, tropical_fruit, stone_fruit, berry, floral, grassy, herbal, spice, resin_pin = notas aromáticas inteiras de 0 a 5; prix_g = preço em €/g; 0 se não encontrado.',
       yeasts:
         'name = nome exato indicado acima; labo = laboratório; att_min / att_max = atenuação aparente em %; floc_min / floc_max = floculação em % (ex. média = 30 a 50); t_min / t_max = temperatura de fermentação em °C; fruits_tropicaux, banane, pomme_verte, clou_girofle, acide, poivre, alcoolise, neutre, pomme_rouge = notas aromáticas inteiras de 0 a 5; prix_sachet = preço da saqueta em €; 0 se não encontrado.',
-      ings: 'name = nome exato indicado acima; type = natureza (clarificante, sal mineral, especiaria, ácido, nutriente de levedura, açúcar, fruta…); dose_g_L = dose habitual em g por litro; usage = momento de adição (brassagem, fervura, fim da fervura, fermentação…); prix_g = preço em €/g; 0 se não encontrado.'
+      ings: 'name = nome exato indicado acima; type = natureza (clarificante, sal mineral, especiaria, ácido, nutriente de levedura, açúcar, fruta…); dose_g_L = dose habitual em g por litro; usage = momento de adição, um de: Brassagem, Fervura, Fim da fervura, Fermentador, Engarrafamento; potentiel = só para um açúcar, pontos de densidade em L°/kg (açúcar branco 384), caso contrário vazio; fermentescible = só para um açúcar, parte fermentável em % (lactose 0), caso contrário vazio; prix_g = preço em €/g; 0 se não encontrado.'
     }
   }
 };

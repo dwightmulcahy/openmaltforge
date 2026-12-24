@@ -182,6 +182,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("/api/pdf", s.pdf)
 	mux.HandleFunc("/api/pdfsrc/", s.pdfPage)
 	mux.HandleFunc("/api/don", s.don)
+	mux.HandleFunc("/api/mail", s.mail)
 	mux.HandleFunc("/api/police", s.police)
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		s.TouchPing()
@@ -483,15 +484,39 @@ func (s *Server) Import(b []byte) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, err := db.Backup(s.db, s.backups, "avant_import"); err != nil {
+	bak, err := db.Backup(s.db, s.backups, "avant_import")
+	if err != nil {
 		return fmt.Errorf("sauvegarde avant import : %w", err)
 	}
 	s.db.Close()
-	renameErr := os.Rename(tmp, s.path)
-	d, err := db.Open(s.path)
+	err = os.Rename(tmp, s.path)
+	if err == nil {
+		if err = s.reopen(); err == nil {
+			return nil
+		}
+		// 6.17.1 : la nouvelle base ne s'ouvre pas : la copie faite juste avant est remise en place
+		if e := copyFile(bak, s.path); e != nil {
+			err = errors.Join(err, e)
+		}
+	}
+	if e := s.reopen(); e != nil {
+		return fmt.Errorf("%w (%s) : %v", errImportPerdu, bak, errors.Join(err, e))
+	}
+	return fmt.Errorf("%w : %v", errImportAnnule, err)
+}
+
+var (
+	errImportAnnule = errors.New("import impossible, la base précédente est conservée")
+	errImportPerdu  = errors.New("import impossible et base précédente non rouverte ; relancez OpenMaltForge, une copie est ici")
+	openDB          = db.Open // remplaçable par les tests
+)
+
+// reopen rouvre la base s.path, fermée pendant l'import ; s.mu doit être tenu.
+func (s *Server) reopen() error {
+	d, err := openDB(s.path)
 	if err != nil {
 		return err
 	}
 	s.db, s.st = d, store.New(d)
-	return renameErr
+	return nil
 }

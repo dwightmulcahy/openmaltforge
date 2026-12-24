@@ -107,7 +107,7 @@ function binary() {
   /* panneau repéré par son titre français, traduit dans la langue des captures */
   const panel = t => page.locator('#main .panel').filter({ has: page.locator('h3', { hasText: TR[t] || t }) });
   const TR = {};
-  for (const t of ['Malts', 'Houblons', 'Eau & minéraux', 'Ingrédients & consommables', 'Courses', 'Bilan de la recette', 'Paliers d’empâtage', 'Quantités d’eau', 'Resucrage & CO₂', 'Récapitulatif des coûts', 'Analyse organoleptique du brassin', 'Équipement & process', 'Réglages', 'Polices de caractères'])
+  for (const t of ['Malts', 'Houblons', 'Eau & minéraux', 'Ingrédients', 'Courses', 'Bilan de la recette', 'Paliers', 'Quantités d’eau', 'Resucrage & CO₂', 'Récapitulatif des coûts', 'Analyse organoleptique du brassin', 'Équipement & process', 'Réglages', 'Polices de caractères'])
     TR[t] = await page.evaluate(t => (LANG === 'fr' ? t : i18nT(t) || t), t);
 
   // --- recette de démonstration ---
@@ -126,7 +126,7 @@ function binary() {
       { n: 'Mosaic', g: 60, use: 'Dry hop', t: 0 }
     ];
     const ing = S.ings.find(i => /Irish moss|Mousse/i.test(i.name)) || S.ings[0];
-    R.ings = [{ n: ing.name, g: 6 }];
+    R.ings = [{ n: ing.name, g: 6 }, { n: 'Dextrose', g: 200, u: 'Ébullition' }]; /* 6.15.32 : sucre d'ébullition */
     const cap = S.conso.find(c => /capsule/i.test(c.name)) || S.conso[0];
     /* captures en anglais : nom de démonstration en anglais (donnée de la base, jamais traduite) */
     if (LANG !== 'fr') cap.name = 'Bottle caps';
@@ -138,6 +138,8 @@ function binary() {
     S.ings.forEach(i => (i.stock = 500));
     S.conso.forEach(c => (c.stock = 200));
     S.kv.equip.courses = [];
+    S.kv.recipe.sels = { gypse: 4, cacl2: 2 };
+    S.kv.recipe.acid = { ph: 5.4, lac: 100 };
     show('conception');
   });
   await wait(1500);
@@ -147,7 +149,7 @@ function binary() {
   await shot('conception-malts', panel('Malts'));
   await shot('conception-houblons', panel('Houblons'));
   await shot('conception-eau', panel('Eau & minéraux'));
-  await shot('conception-ingredients', panel('Ingrédients & consommables'));
+  await shot('conception-ingredients', panel('Ingrédients'));
   /* quantité figée devenue insuffisante : triangle orange */
   await page.evaluate(() => {
     const h = S.kv.recipe.hops.find(x => x.n === 'Mosaic');
@@ -162,23 +164,10 @@ function binary() {
   });
   await wait(300);
   await shot('conception-bilan', panel('Bilan de la recette'));
-  await shot('conception-paliers', panel('Paliers d’empâtage'));
+  await shot('conception-paliers', panel('Paliers'));
   await shot('conception-eau-quantites', panel('Quantités d’eau'));
   await shot('conception-resucrage', panel('Resucrage & CO₂'));
   await shot('conception-couts', panel('Récapitulatif des coûts'));
-  /* l'analyse organoleptique apparaît quand la date d'embouteillage est renseignée */
-  await page.evaluate(() => {
-    S.kv.recipe.embou = new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10);
-    conception();
-  });
-  await wait(600);
-  await shot('conception-organoleptique', panel('Analyse organoleptique du brassin'));
-  await page.evaluate(() => {
-    S.kv.recipe.embou = '';
-    conception();
-  });
-  await wait(400);
-
   // saisie d'une formule
   console.log('Formules');
   const fin = page.locator('input[data-k="malts"][data-f="g"]').first();
@@ -224,6 +213,37 @@ function binary() {
   await wait(700);
   await shot('bibliotheque-cartes', '#main .panel', { h: 620 });
 
+  /* 6.16.0 : brassins (bouton Brasser de la Conception) ; analyse organoleptique dans la fiche du brassin */
+  console.log('Brassins');
+  await page.evaluate(() => show('conception'));
+  await wait(600);
+  await page.click('#brew');
+  await wait(1000);
+  await page.evaluate(() => {
+    const R = S.kv.recipe,
+      d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    R.real = { v_debeb: '27', d_debeb: '1.040', v_ferm: '22', d_ferm: '1.046' };
+    R.mes = [
+      { d: d(0), g: '1.046', t: '19', n: '' },
+      { d: d(2), g: '1.030', t: '20', n: '' },
+      { d: d(4), g: '1.016', t: '20', n: '' },
+      { d: d(7), g: '1.012', t: '21', n: '' }
+    ];
+    R.add2 = [{ d: d(5), n: 'Dry hop Mosaic', q: '50', x: '' }];
+    R.embou = d(14);
+    const b = brById(R.bid);
+    b.statut = 'ferm';
+    brSync(b);
+    BRKEEP = true;
+    show('brassin');
+  });
+  await wait(1200);
+  await shot('brassin-fermentation', page.locator('#main .panel').filter({ has: page.locator('#brcurve') }));
+  await shot('conception-organoleptique', panel('Analyse organoleptique du brassin'));
+  await page.evaluate(() => show('brassins'));
+  await wait(800);
+  await shot('brassins', '#main .panel');
+
   console.log('Bases');
   await page.evaluate(() => show('malts'));
   await wait(800);
@@ -253,6 +273,20 @@ function binary() {
   await page.evaluate(() => show('sheet'));
   await wait(1500);
   await shot('feuille', null, { clip: { x: 0, y: 0, width: 1500, height: 900 } });
+
+  console.log('Outils');
+  await page.evaluate(() => {
+    OUTCAT = null;
+    show('calcs');
+  });
+  await wait(800);
+  await shot('outils', '#main .ocats');
+  await page.evaluate(() => {
+    OUTCAT = 'mash';
+    show('calcs');
+  });
+  await wait(800);
+  await shot('outils-empatage', null, { clip: { x: 0, y: 0, width: 1500, height: 620 } });
 
   console.log('Paramètres');
   await page.evaluate(() => show('params'));
