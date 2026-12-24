@@ -2377,8 +2377,9 @@ button.dup:hover {
 .wm td input[type='number'] {
   width: 58px;
 }
+/* 6.16.34 : sous-sections « Sels ajoutés » et « pH d’empâtage » : même fond blanc transparent à 95 % */
 .wm .addr td {
-  background: rgba(255, 214, 10, 0.06);
+  background: rgba(255, 255, 255, 0.05);
 }
 .wm tr.exp td {
   font-size: 11px;
@@ -2800,6 +2801,17 @@ input.cv,
   letter-spacing: 0.04em;
 }
 /* classique : bandeau noir, titre Bangers incliné, rayures */
+/* phase à froid ajoutée aux paliers (6.16.41) : lignes resserrées, page 1 ≤ 297 mm */
+.sd-classique .card table.mash td {
+  padding: 0 2.2mm;
+}
+.sd-classique .card table.mash input.re {
+  height: 5mm;
+}
+.sd-classique .card table.kvs td {
+  padding-top: 0.6mm;
+  padding-bottom: 0.6mm;
+}
 .sd-classique .shhead {
   border-radius: 0;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3mm), 97% 100%, 0 100%);
@@ -3845,12 +3857,12 @@ table.db:not(.rt) tr:focus-within > td:first-child {
   color: var(--t) !important;
 }
 /* v3.72.2 : croix de suppression en rouge dans le tableau des paliers d’empâtage */
-.mtab td.pact button[data-mdel],
-.mtab td.pact button[data-mdel]:hover {
+.mtab td.pact button:is([data-mdel], [data-cdel]),
+.mtab td.pact button:is([data-mdel], [data-cdel]):hover {
   color: #ff3b30 !important;
 }
-.light .mtab td.pact button[data-mdel],
-.light .mtab td.pact button[data-mdel]:hover {
+.light .mtab td.pact button:is([data-mdel], [data-cdel]),
+.light .mtab td.pact button:is([data-mdel], [data-cdel]):hover {
   color: #d11a12 !important;
 }
 /* v3.72.3 : Process — valeurs alignées à gauche, comme « Quantité de grains (kg) » */
@@ -5112,14 +5124,14 @@ td.xc button.cart[hidden] {
   margin-left: 0;
 }
 /* Paramètres › Unités */
-#unitsp .useg {
+:is(#unitsp, #formp) .useg {
   display: inline-flex;
   margin-left: auto;
   border: 1px solid var(--b);
   border-radius: 6px;
   overflow: hidden;
 }
-#unitsp .useg button {
+:is(#unitsp, #formp) .useg button {
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -5128,14 +5140,14 @@ td.xc button.cart[hidden] {
   font-weight: 600;
   cursor: pointer;
 }
-#unitsp .useg button + button {
+:is(#unitsp, #formp) .useg button + button {
   border-left: 1px solid var(--b);
 }
-#unitsp .useg button.on {
+:is(#unitsp, #formp) .useg button.on {
   background: var(--y);
   color: #222;
 }
-#unitsp .urow {
+:is(#unitsp, #formp) .urow {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -5143,20 +5155,20 @@ td.xc button.cart[hidden] {
   border-top: 1px solid var(--b);
 }
 /* 6.15.8 : pas de trait au-dessus de la première ligne (le titre a déjà le sien) */
-#unitsp h3 + .urow {
+:is(#unitsp, #formp) h3 + .urow {
   border-top: 0;
 }
-#unitsp .uic {
+:is(#unitsp, #formp) .uic {
   width: 20px;
   display: inline-flex;
   justify-content: center;
   color: var(--m);
 }
-#unitsp .uic svg {
+:is(#unitsp, #formp) .uic svg {
   width: 16px;
   height: 16px;
 }
-#unitsp .ul {
+:is(#unitsp, #formp) .ul {
   flex: 1;
 }
 #unitsp .urow select {
@@ -5711,6 +5723,19 @@ header a.kofi img {
 #calcp .wt input.wi {
   width: 80px;
 }
+/* 6.16.10 — écran Calculs : réfractomètre, dilution, starter, densimètre */
+.c2p .wt input.wi,
+.c2p .wt select.wi {
+  width: 110px;
+}
+.c2p .wt td:first-child {
+  width: 100%;
+}
+.c2n {
+  margin-top: 8px;
+  color: var(--m);
+  font-size: 11px;
+}
 
 /* 6.10.0 — Process : bouton « ＋ » d'ajout d'étape lisible, comme le « ＋ » des tableaux de la Conception */
 .ptab th.pact button.padd,
@@ -5888,7 +5913,7 @@ table.lib td.act { white-space: nowrap; }
 .foldpop {
   position: absolute;
   z-index: 60;
-  max-width: min(760px, calc(100vw - 16px));
+  max-width: min(1000px, calc(100vw - 16px));
   max-height: 70vh;
   overflow: auto;
   background: var(--p);
@@ -5934,7 +5959,7 @@ table.lib td.act { white-space: nowrap; }
   white-space: nowrap;
 }
 .foldpop .curve {
-  width: 600px;
+  width: 780px; /* 6.15.13 : courbe des paliers agrandie de 30 % (600 → 780 px) */
   max-width: 100%;
   padding: 0;
 }
@@ -6126,7 +6151,7 @@ h3 .thsw.blsw {
   width: 100%;
   box-sizing: border-box;
 }
-.mtab td.pact button[data-med].okb {
+.mtab td.pact button.okb {
   background: #2f3a49 !important;
   border: 1px solid var(--bl) !important;
   border-radius: 3px !important;
@@ -6134,7 +6159,7 @@ h3 .thsw.blsw {
   padding: 2px 7px !important;
   font-size: 12px !important;
 }
-:root.light .mtab td.pact button[data-med].okb {
+:root.light .mtab td.pact button.okb {
   background: #f4f6f9 !important;
 }
 .mtab td.pact button:not(.okb) {
@@ -6161,11 +6186,13 @@ table.mtab tr[tabindex]:focus {
 }
 /* 6.14.34 : boutons jaunes Calculer et Sauvegarder (icône seule) — icônes agrandies */
 #calc,
+#brew,
 #dbsave {
   padding-top: 2px;
   padding-bottom: 2px;
 }
 #calc svg.fa,
+#brew svg.fa,
 #dbsave .ic,
 #dbsave .ic svg {
   height: 1.7em;
@@ -6332,4 +6359,856 @@ header.navopen nav#nav button svg {
   .rvgr {
     grid-template-columns: 1fr;
   }
+}
+/* 6.15.14 : Sauvegarder, voyant de la base et Ko-fi poussés à droite de l'en-tête, contre l'interrupteur du thème */
+header #dbsave {
+  margin-left: auto !important; /* l'emporte sur .dbpick { margin-left: 8px !important } */
+}
+header #thsw {
+  margin-left: 0;
+}
+/* 6.15.15 : champ Min d'un houblon First Wort désactivé (= durée d'ébullition) : grisé */
+#main input.rin:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* 6.15.18 : Conception, houblon en Ébullition plus long que l'ébullition prévue : triangle orange à côté du champ Min */
+#main td:has(> .hwarn) {
+  white-space: nowrap;
+}
+#main .hwarn {
+  margin-left: 6px;
+  color: #ff9f1a;
+  cursor: help;
+}
+
+/* 6.15.23 / 6.15.24 : part d'acide lactique (champ, curseur, phosphorique en lecture seule) à espaces égaux */
+.wm .lacw {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.wm input.lacr {
+  flex: 1;
+  min-width: 120px;
+  margin: 0;
+  accent-color: var(--y);
+}
+/* 6.15.24 : titres des sous-sections « Sels ajoutés » et « pH d’empâtage » */
+.wm tr.salth td {
+  color: var(--y);
+  font-weight: normal;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-top: 10px;
+  border-top: 1px solid var(--b);
+}
+
+/* 6.15.26 : gomme des lignes de sels en blanc (couleur du texte en thème clair) */
+.wm button.sclr {
+  color: #fff;
+  min-width: 29px; /* 6.15.29 : même largeur que la croix ✕, gommes alignées sur la colonne des croix */
+}
+:root.light .wm button.sclr {
+  color: var(--t);
+}
+/* 6.15.34 : fenêtre de Calculer avec un sucre fermentescible : choix malts / sucres */
+.bcdlg .adjk { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.bcdlg .adjk label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+
+/* ====================================================================================================================
+   6.16.0 — Brassins : bouton « Brasser » (fourquet), écran Brassins (liste et cartes), fiche du brassin
+   ==================================================================================================================== */
+#brew {
+  margin-left: 6px;
+  margin-bottom: 6px; /* 6.16.9 : hors du cadre .tgt, aligné sur Calculer (bordure + marge intérieure du cadre) */
+}
+table.db.brl td.nm {
+  font-weight: 600;
+}
+table.db.brl td.act .acts {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.brnone {
+  padding: 18px;
+  color: var(--m);
+}
+.brf .panel {
+  margin: 10px 12px;
+}
+.brf .panel h3 .rt {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.brf .panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brf .panel h4 {
+  margin: 14px 0 6px;
+  color: var(--y);
+  font-weight: normal;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brf table.brt1 {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.brf table.brt1 td input,
+.brf .eq input,
+.brf .eq select {
+  width: 100%;
+  min-width: 70px;
+}
+.brf table.brt1 td input.re {
+  background: var(--in);
+  color: var(--t);
+  border: 1px solid var(--b);
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+:root.light .brf table.brt1 td input.re {
+  background: #fff;
+  color: #222;
+}
+.brf .eq .pc {
+  display: block;
+  padding: 5px 0;
+  color: var(--t);
+}
+.brf .eq input.re {
+  width: 100%;
+}
+.brf textarea {
+  width: 100%;
+  background: var(--in);
+  color: var(--t);
+  border: 1px solid var(--b);
+  border-radius: 4px;
+  padding: 8px;
+  font: inherit;
+}
+:root.light .brf textarea {
+  background: #fff;
+  color: #222;
+}
+.brts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.brt {
+  flex: 1 1 170px;
+  border: 1px solid var(--b);
+  border-radius: 6px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.brt small {
+  display: block;
+  color: var(--m);
+  font-size: 11px;
+}
+.brt b {
+  display: block;
+  font-size: 20px;
+  color: var(--y);
+  margin: 2px 0;
+}
+:root.light .brt b {
+  color: #b07a00;
+}
+.brt span {
+  font-size: 11px;
+  color: var(--m);
+}
+.brcv {
+  margin: 10px 0;
+}
+.brsvg {
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  display: block;
+}
+.brsvg .gr {
+  stroke: var(--b);
+  stroke-width: 1;
+}
+.brsvg text {
+  font-size: 11px;
+  fill: var(--m);
+}
+.brsvg .lg {
+  fill: none;
+  stroke: var(--y);
+  stroke-width: 2.2;
+}
+.brsvg .pg {
+  fill: var(--y);
+}
+.brsvg .lt {
+  fill: none;
+  stroke: var(--bl);
+  stroke-width: 2.2;
+}
+.brsvg .pt {
+  fill: var(--bl);
+}
+.brleg {
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--m);
+  margin-top: 4px;
+}
+.brleg span::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.brleg .lg::before {
+  background: var(--y);
+}
+.brleg .lt::before {
+  background: var(--bl);
+}
+.brf table.brt1 {
+  border-collapse: collapse;
+}
+.brf table.brt1 th {
+  text-align: left;
+  color: var(--m);
+  font-weight: normal;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--b);
+}
+.brf table.brt1 td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--b);
+}
+.brf table.brt1 td.act {
+  width: 30px;
+}
+.brf table.brt1 input {
+  background: var(--in);
+  color: var(--t);
+  border: 1px solid var(--b);
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+:root.light .brf table.brt1 input {
+  background: #fff;
+  color: #222;
+}
+.brf textarea {
+  height: 90px;
+  resize: vertical;
+}
+.brf .eq input.re {
+  background: var(--in);
+  color: var(--t);
+  border: 1px solid var(--b);
+  border-radius: 3px;
+  padding: 4px 6px;
+  text-align: left;
+  font-weight: normal;
+}
+:root.light .brf .eq input.re {
+  background: #fff;
+  color: #222;
+}
+
+/* 6.16.1 / 6.16.2 : fiche du brassin — ingrédients et volumes sur 70 %, paliers sur 30 % ; conditionnement sur une ligne */
+.brf .brgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  margin: 0 6px;
+}
+.brf .brgrid > .panel {
+  margin: 10px 6px;
+  overflow-x: auto;
+}
+.brf .brgrid #bradsel {
+  width: 100%;
+}
+.brf .eq.brcond {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+}
+.brf .eq.brcond input {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .brf .brgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brf .eq.brcond {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 6.16.33 : paliers réalisés et Chronologie l'un sous l'autre */
+.brf small.bfait {
+  display: block;
+  padding-left: 5px;
+  color: var(--m);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.nbf.bpm label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.nbf.bpm input {
+  width: 90px;
+}
+.nbf.bpm .nbmsg {
+  margin: 0;
+  color: #e5484d;
+}
+#brprl .mtab td.pact {
+  text-align: right;
+}
+.brf .brgrid > .brcol {
+  min-width: 0;
+}
+.brf .brgrid > .brcol > .panel {
+  margin: 10px 6px;
+  overflow-x: auto;
+}
+/* 6.16.2 : en-tête de la fiche du brassin sur une ligne ; boutons de vue (liste / cartes, portrait / paysage) centrés dans le
+   titre de la Bibliothèque et des Brassins */
+/* 6.16.3 : ligne d'identité équilibrée : colonnes à la mesure de leur contenu, chaque champ remplit sa colonne, écarts égaux */
+.brf .eq.brid1 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.5fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.brf .eq.brid1 > label {
+  min-width: 0;
+  margin: 0;
+}
+.brf .eq.brid1 input,
+.brf .eq.brid1 select,
+.brf .eq.brid1 .pc {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+#main .panel > h3:has(> .vwc) {
+  position: relative;
+}
+h3 > .vwc {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+h3 > .vwc button:first-of-type {
+  margin-left: 0;
+}
+@media (max-width: 900px) {
+  .brf .eq.brid1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  h3 > .vwc {
+    position: static;
+    transform: none;
+    margin-left: auto;
+  }
+}
+.bcdlg .bxfmt {
+  display: flex;
+  gap: 22px;
+  margin-top: 10px;
+}
+/* 6.16.4 : déroulé du brassin (« Lancer le brassin ») */
+#brrunv {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 20px;
+  box-sizing: border-box;
+}
+#brrunv .brrbar {
+  display: flex;
+  gap: 12px;
+  z-index: 3;
+}
+#brrunv .brrbar button {
+  width: 52px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 6.16.38 : retour à l'écran du brassin */
+#brrunv .brrbar #brrback {
+  width: auto;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: 16px;
+}
+#brrunv .brrbar svg {
+  width: 24px;
+  height: 24px;
+}
+#brrunv .brrcurve {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+#brrsvg {
+  width: 100%;
+  max-height: 100%;
+  font: 14px sans-serif;
+  fill: var(--t);
+}
+#brrsvg .frm {
+  fill: none;
+  stroke: var(--m);
+}
+#brrsvg .grd {
+  stroke: var(--b);
+  stroke-width: 1;
+}
+#brrsvg .crv {
+  fill: none;
+  stroke: var(--y);
+  stroke-width: 3;
+}
+#brrsvg .pt {
+  fill: var(--y);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+#brrsvg .hopl {
+  stroke: #3fb950;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+#brrsvg .hopi {
+  fill: none;
+  stroke: #3fb950;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#brrsvg .hopt {
+  fill: #3fb950;
+  font-size: 13px;
+}
+#brrsvg #brcur {
+  stroke: #e5484d;
+  stroke-width: 3;
+}
+#brrunv .brrcd {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(40, 40, 40, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+#brrunv .brrcd[hidden] {
+  display: none;
+}
+#brrunv .brrn {
+  font-size: min(48vh, 40vw);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#brrunv .brrhop {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #3fb950;
+}
+#brrunv .brrhop[hidden] {
+  display: none;
+}
+#brrunv .brrhop > svg {
+  width: 72px;
+  height: 72px;
+  animation: brrblink 0.8s steps(2, start) infinite;
+}
+#brrunv .brrhl,
+#brrunv .brril {
+  white-space: pre-line;
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+}
+@keyframes brrblink {
+  to {
+    visibility: hidden;
+  }
+}
+/* 6.16.7 : temps écoulé / restant du déroulé */
+#brrunv .brrtime {
+  display: flex;
+  gap: 28px;
+  margin-top: 10px;
+  font-size: 18px;
+  color: var(--m);
+  z-index: 3;
+}
+#brrunv .brrtime b {
+  color: var(--t);
+  font-variant-numeric: tabular-nums;
+  margin-left: 6px;
+}
+/* 6.16.8 : temps au pied de la barre rouge du déroulé */
+#brrsvg #brcurt rect {
+  fill: var(--bg);
+}
+#brrsvg #brcurt text {
+  fill: #e5484d;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 6.16.12 : écran Outils — cartes des catégories, barre de retour */
+.ocats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 14px 12px;
+}
+.ocard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 18px !important;
+  text-align: left;
+  background: var(--pn2) !important;
+  border: 1px solid var(--bk) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  color: var(--t) !important;
+  cursor: pointer;
+}
+.ocard:hover {
+  border-color: var(--y) !important;
+}
+.ocard > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--y);
+}
+.ocard > b {
+  font-size: 17px;
+  color: var(--y);
+}
+.ocard > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--m);
+}
+.ocard > span i {
+  font-style: normal;
+}
+.obar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 12px 12px 0;
+}
+.obar h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--y);
+}
+.obar #oback {
+  color: var(--y);
+  text-decoration: none;
+}
+.c2p .wt th {
+  text-align: left;
+  color: var(--m);
+  font-weight: 600;
+  padding-top: 8px;
+}
+.c2p .wt select.wi {
+  width: 230px;
+}
+/* 6.16.13 : Formules de calcul (Paramètres) */
+#formp .urow .sw {
+  margin-left: auto;
+}
+/* 6.16.17 : déroulé du brassin — étapes à cocher sous la courbe, attente de température, rappels */
+#brrunv {
+  overflow-y: auto;
+  padding-bottom: 40px;
+}
+/* 6.16.24 : pied de page (version) visible au-dessus de l'écran du déroulé */
+body:has(#brrunv:not([hidden])) #foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 51;
+}
+#brrunv .brrcurve {
+  flex: none;
+  height: 52vh;
+}
+#brrunv .brrcd {
+  position: fixed;
+}
+#brrunv .brrok {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--b);
+  border-radius: 8px;
+  font-size: 16px;
+  z-index: 3;
+}
+/* 6.16.27 : bandeaux (température à atteindre, rappels) dans une zone toujours réservée sous les commandes */
+#brrunv .brrnotes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: 0 0 auto; /* 6.16.36 : boutons sur plusieurs lignes : la courbe descend */
+  min-height: 52px;
+  margin-top: 8px;
+}
+#brrunv .brrnotes .brrok {
+  margin-top: 0;
+}
+#brrunv .brrok.wait {
+  border-color: #e5484d;
+  color: #e5484d;
+  font-weight: 700;
+}
+#brrunv .brrok button {
+  background: var(--y);
+  color: #222;
+  font-weight: 700;
+  padding: 6px 14px;
+}
+#brrunv .brrsteps {
+  width: 100%;
+  max-width: 1500px;
+  margin-top: 10px;
+}
+#brrunv .brrsteps h3 {
+  margin: 0 0 4px;
+  color: var(--y);
+  font-size: 16px;
+}
+#brrunv .brrsteps table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#brrunv .brrsteps th {
+  text-align: left;
+  color: var(--m);
+  font-weight: normal;
+  padding: 4px 6px;
+}
+#brrunv .brrsteps td {
+  padding: 5px 6px;
+  border-top: 1px solid var(--b);
+  vertical-align: middle;
+}
+#brrunv .brrsteps td.tm {
+  color: var(--m);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#brrunv .brrsteps tr.cur td {
+  background: rgba(255, 255, 255, 0.1); /* 6.16.41 : blanc transparent à 90 % */
+}
+#brrunv .brrsteps tr.rem td {
+  color: var(--m);
+}
+#brrunv .brrsteps tr.rem svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+#brrunv .brrsteps tr:has(input[data-brk]:checked) td:nth-child(3) {
+  text-decoration: line-through;
+  color: var(--m);
+}
+/* 6.16.36 : mesures en colonnes de même largeur, champ au bout de sa colonne : alignées d'une ligne à l'autre */
+#brrunv .brrsteps td.fa {
+  white-space: nowrap;
+  color: var(--g, var(--m));
+  font-variant-numeric: tabular-nums;
+}
+#brrunv .brrsteps td.ms {
+  width: 52%;
+}
+/* 6.16.40 : notes de chaque ligne du journal */
+#brrunv .brrsteps td.jn {
+  width: 19%;
+  min-width: 140px;
+}
+#brrunv .brrsteps td.jn textarea {
+  display: block;
+  width: 100%;
+  min-height: 26px;
+  height: auto;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  resize: vertical;
+  field-sizing: content;
+  font: inherit;
+}
+#brrunv .brrsteps td.ms > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 6px 24px;
+}
+#brrunv .brrsteps td.ms label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--m);
+}
+#brrunv .brrsteps td.ms input {
+  width: 80px;
+}
+/* 6.16.41 : champs de mesure du journal comme les zones de notes */
+#brrunv .brrsteps td.ms input,
+#brrunv .brrsteps td.ms input:focus {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 4px 6px;
+  border: 1px solid var(--b);
+  background: var(--in);
+  color: var(--t);
+  font-weight: normal;
+}
+/* 6.16.41 : Conception › Paliers : phase à chaud et phase à froid */
+.palp h4 {
+  margin: 10px 0 4px;
+  color: var(--y);
+  font-weight: normal;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#brrunv .brrrem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--y);
+  color: #222;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+#brrunv .brrrem[hidden] {
+  display: none;
+}
+#brrunv .brrrem {
+  cursor: pointer; /* 6.16.30 : clic = fait */
+}
+#brrunv .brrrem svg {
+  width: 24px;
+  height: 24px;
+}
+/* 6.16.18 : courbe du déroulé sur toute la largeur de la fenêtre, zoom sur l'axe du temps */
+#brrunv .brrcurve {
+  display: block;
+  width: calc(100% + 40px);
+  margin: 0 -20px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+#brrunv .brrcurve.drag {
+  cursor: grabbing;
+}
+#brrunv #brrsvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+#brrunv #brrsvg text:not(.hopt) {
+  font-size: 15px;
+}
+/* 6.16.19 : étiquettes des paliers sur la courbe du déroulé */
+#brrunv #brrsvg text.phl {
+  fill: var(--t);
+  font-weight: 600;
+  font-size: 14px;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+/* 6.16.21 : étapes sur la courbe du déroulé, bouton « Brassin terminé » */
+#brrunv #brrsvg g.stp line {
+  stroke: var(--m);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.7;
+}
+#brrunv #brrsvg g.stp text {
+  fill: var(--m);
+  font-size: 13px;
+}
+#brrunv #brrsvg g.stp.cur line {
+  stroke: var(--y);
+  opacity: 1;
+}
+#brrunv #brrsvg g.stp.cur text {
+  fill: var(--y);
+  font-weight: 600;
+}
+#brrunv .brrsteps tr.fin td {
+  padding-top: 12px;
+  text-align: center;
+}
+#brrunv #brrfin {
+  font-weight: 600;
+  padding: 6px 16px;
 }

@@ -235,17 +235,20 @@
         <a class="s" href="#c-divers">Ingredients and consumables</a>
         <a class="s" href="#c-process">Rests, water, priming</a>
         <a class="s" href="#c-bilan">Summary and costs</a>
-        <a class="s" href="#c-orga">Sensory analysis</a>
         <a href="#formules">Mathematical expressions</a>
         <a href="#courses">Shopping list and stock</a>
         <a href="#bibliotheque">Library and imports</a>
         <a class="s" href="#bi-import">Importing a recipe</a>
         <a class="s" href="#bi-rel">↻ button</a>
+        <a href="#brassins">Batches</a>
+        <a class="s" href="#br-fiche">Batch sheet</a>
+        <a class="s" href="#c-orga">Sensory analysis</a>
         <a href="#bases">Ingredient databases</a>
         <a class="s" href="#b-filtres">Filters</a>
         <a href="#html">HTML rendering</a>
         <a href="#etiquettes">Labels</a>
         <a href="#feuille">Brew sheet</a>
+        <a href="#outils">Tools</a>
         <a href="#parametres">Settings</a>
         <a href="#donnees">Data and backups</a>
         <a href="#astuces">Tips</a>
@@ -281,10 +284,11 @@
         <ul>
           <li><b>Menu</b> (<b>☰</b> button at the top left, which opens the list of screens, each preceded by its icon; it closes when you pick a screen or click elsewhere): Design, Library, the databases (Malts, Hops, Yeasts, Waters, Styles, Ingredients, Consumables), HTML, Labels, Brew sheet, Settings, then <b>Documentation</b> (open book), which shows this page.</li>
           <li><b>Small screens</b> (tablet, phone, narrow window): the display adapts to the width; large tables scroll horizontally within their section.</li>
-          <li><b>Save</b> (yellow button with a floppy disk, no text; tooltip “Save the data”): immediately writes all the data to the database. An automatic save also takes place (every 5 minutes by default, adjustable in Settings › General settings).</li>
+          <li><b>Save</b> (yellow button with a floppy disk, no text; tooltip “Save the data”; on the right of the header with the database indicator and the Ko-fi button, just before the theme switch): immediately writes all the data to the database. An automatic save also takes place (every 5 minutes by default, adjustable in Settings › General settings).</li>
           <li><b>“Database: openmaltforge” indicator</b> (name of the open database, without “.sqlite”): green when everything is saved. If there is a problem (program closed, write refused), an orange warning appears; a click retries the save.</li>
           <li><b>Notification area</b> (under the menu): temporary messages in green (save, calculation), errors in red, persistent warnings in orange (for example a mash ratio too high for the tun). Several messages are shown side by side.</li>
           <li><b>Theme</b>: the sun / moon switch, top right, toggles between the dark and light themes; the choice is remembered.</li>
+          <li><b>Buy me a coffee</b>: the Ko-fi button, just after the database name, opens OpenMaltForge’s Ko-fi page in your usual browser, to support the project with a donation.</li>
           <li><b>Footer</b>: licence (GNU GPL v3, click to read the text) and version number; always visible at the bottom of the window.</li>
         </ul>
 
@@ -295,19 +299,14 @@
 
         <h3 id="c-recette">Recipe and targets</h3>
         <ul>
-          <li><b>Recipe, Style</b> (BJCP 2021 styles: drop-down list on click, or type at least 3 letters to filter, then arrows and <kbd>Enter</kbd> or a click; an unknown name restores the previous style), <b>Volume to bottle</b>, <b>Mash ratio (L/kg)</b>, brewing and bottling <b>dates</b>.</li>
-          <li><b>Dates</b>:
-            <ul>
-              <li><b>Brewing date</b>: empty in a new recipe (<b>＋ New recipe</b>). Filling it in means the beer is brewed: the recipe’s components (malts, hops, yeasts, ingredients, consumables, mineral waters) are <b>deducted from stock</b>, only once, and a message tells how many were, and the recipe gets the <b>green “Brewed” tick</b> in the Library (list and cards); clearing it <b>puts the components back in stock</b> and removes the tick. It is also used for the batch number (<code>year#rank</code>) on labels and in the HTML. Each change of the brewing date <b>saves the recipe</b> automatically (Library and database), like the Save button.</li>
-              <li><b>Bottling date</b>: filling it in shows the <b>Batch tasting analysis</b> section; the HTML shows the bottling date and the analysis. It touches neither stock nor the “Brewed” tick. It cannot be earlier than the brewing date: such an entry is refused (red message) and the previous value is restored; likewise, the brewing date cannot be later than the bottling date.</li>
-            </ul>
-          </li>
+          <li><b>Recipe, Style</b> (BJCP 2021 styles: drop-down list on click, or type at least 3 letters to filter, then arrows and <kbd>Enter</kbd> or a click; an unknown name restores the previous style), <b>Volume to bottle</b>, <b>Mash ratio (L/kg)</b>.</li>
+          <li><b>Brew</b> (yellow button with a mash paddle, right of the target OG / IBU and Calculate box): creates a <b>batch</b> of the current recipe (frozen copy, number <code>year#rank</code>, status “Planned”, today’s brew date); the recipe’s components are <b>deducted from stock</b> and the batch sheet opens (see <a href="#brassins">Batches</a>). Brew and bottling dates and the sensory analysis are entered in the batch sheet.</li>
           <li><b>Target OG, Target IBU</b> and the <b>Calculate</b> button (yellow button with a calculator, no text; its tooltip recalls what it does): adjust the recipe to reach the original gravity and bitterness you want, without changing its make-up.
             <ul>
               <li><b>The targets</b>: <b>Target OG</b> = original gravity aimed at (e.g. <code>1.060</code>); <b>Target IBU</b> = bitterness aimed at, in IBU (e.g. <code>25</code>). A new recipe takes them from the <b>Default values</b> in Settings (“Default target OG”, “Default target IBU”). When you change one of them, the matching <b>cursor</b> of the summary moves straight to the new target, and the recipe is <b>recalculated</b> (as with <b>Calculate</b>) as soon as you release the field’s arrows, press Enter or leave the field. The Process table also uses them (the target OG sets the gravity in the fermenter).</li>
               <li><b>Before the calculation</b>: if you entered malts or hops as <b>percentages</b> and they do not add up to 100 %, a window offers to <b>scale them to 100 %</b> (rule of three); if you refuse, nothing is calculated.</li>
               <li><b>1. Malts</b>: OpenMaltForge computes the recipe’s OG from the weight of each malt, its potential (Malts database), the equipment <b>efficiency</b> and the <b>volume to bottle</b>. All malts are multiplied by the same factor = (target OG − 1) ÷ (current OG − 1). The proportions between malts do not change, so neither do the relative colour nor the character of the recipe.</li>
-              <li><b>2. Hops</b>: with the new OG, bitterness is recalculated (<b>Tinseth</b> formula, multiplied by the coefficient of the use: First Wort, Boil, Whirlpool, Hopstand, Dry hop — Settings › Hop utilisation coefficients). All hops whose coefficient is not zero are multiplied by the same factor = target IBU ÷ current IBU. To keep a use unchanged (dry hop, for example), set its coefficient to 0.</li>
+              <li><b>2. Hops</b>: with the new OG, bitterness is recalculated (<b>Tinseth</b> formula, see Hops below). All hops that add IBUs (all except Dry hop and uses with a coefficient of 0) are multiplied by the same factor = target IBU ÷ current IBU. To keep a Whirlpool or Hopstand use unchanged, set its coefficient to 0.</li>
               <li><b>Example</b>: 5 kg of malts give an OG of 1.050 and 40 g of hops 20 IBU; with a target OG of 1.060 and a target of 25 IBU, the malts go to 6 kg (× 60/50 = × 1.2), then the hops are adjusted for 25 IBU at the new gravity.</li>
               <li><b>After the calculation</b>: weights are rounded (to the gram for malts, to a tenth of a gram for hops) and percentages switch back to weight mode. The recipe summary, costs and Process are recalculated, the recipe is saved, and a green notification shows the target OG and IBU. Quantities already in the shopping list do not change (they are frozen): an orange triangle flags those that become insufficient.</li>
               <li><b>Error messages</b> (in red): empty targets; OG outside 1.010 to 1.200 or zero IBU; no malt recognised in the database (or zero weight); no contributing hop (unknown name, zero weight or time, or every use with a coefficient of 0). In these cases the recipe is not changed.</li>
@@ -326,7 +325,7 @@
           <li>The <b>＋</b> button in the title adds a row; the <b>red cross</b> deletes it.</li>
           <li><b>Name</b>: type at least 3 letters to choose from the database (the maltster is shown after the malt name).</li>
           <li><b>Weight or percentage</b>: enter the weights, or the percentages (the weight is then calculated; entering a weight again switches back to weight mode).</li>
-          <li><b>Hops</b>: weight, use (First Wort, Boil, Whirlpool, Hopstand, Dry hop) and time; IBUs are calculated with the Tinseth formula, weighted by the utilisation coefficients from Settings.</li>
+          <li><b>Hops</b>: weight, use (First Wort, Boil, Whirlpool, Hopstand, Dry hop) and time. IBUs are calculated with the <b>Tinseth</b> formula: IBU = 1.65 × 0.000125<sup>(OG − 1)</sup> × (1 − e<sup>−0.04 × t</sup>) ÷ 4.15 × (α % ÷ 100) × grams × 1000 ÷ <b>end-of-boil volume</b> (L). <b>Boil</b>: t = minutes entered. <b>First Wort</b>: t = the recipe’s boil time (Boil step), then × the First Wort coefficient from the Settings (1.10 by default); the Min field is then greyed out and empty. <b>Dry hop</b>: × the Dry hop coefficient (0 by default, i.e. 0 IBU). <b>Whirlpool</b> and <b>Hopstand</b>: minutes entered, multiplied by the utilisation relative to the boil at the <b>wort temperature</b> (T° column, 80 °C by default; from Malowicki’s measurements: about 23 % at 80 °C, 70 % at 95 °C, 100 % at 100 °C). The T° column is greyed out for the other uses. A Boil hop whose time (Min) is longer than the planned boil time (Boil step) is flagged by an orange triangle next to the field; its tooltip explains why. The formula used (Tinseth by default, or Rager, Garetz, Daniels) is chosen in Settings › Calculation formulas.</li>
           <li><b>Yeasts</b>: number of sachets, attenuation and flocculation of the strain.</li>
           <li><b>Cart</b> at the end of the row: adds the component to the shopping list (see <a href="#courses">Shopping list</a>). It is orange when the stock is not enough, green when the component is already in the list.</li>
         </ul>
@@ -338,23 +337,28 @@
         <h3 id="c-eau">Water and minerals</h3>
         <figure>
           <img src="img/en/conception-eau.jpg" alt="Water and minerals" />
-          <figcaption>Water blend (litres or %), resulting ion profile, mineral additions and expected ranges for the style.</figcaption>
+          <figcaption>Water blend (litres or %), resulting ion profile, salt additions and expected ranges for the style.</figcaption>
         </figure>
         <ul>
           <li>Choose one or more waters (“Waters” database) and their share, in litres or as a percentage.</li>
-          <li>The ions (Cl, SO4, Ca, Mg, Na, HCO3) of the blend are compared with the style ranges; the additions row (mg/L) calculates the mineral quantities, which are added automatically to the recipe ingredients (“— auto” rows).</li>
+          <li>The ions (Cl, SO4, Ca, Mg, Na, HCO3) of the blend are compared with the style ranges; below the blend, <b>Added salts</b>: enter the grams of each of the 7 brewing salts (calcium sulfate (gypsum), calcium chloride, magnesium sulfate (Epsom), sodium chloride, potassium chloride, sodium bicarbonate, calcium carbonate); the eraser at the end of the row clears the field; each row shows its ion contributions (mg/L) = grams × salt contribution ÷ water volume (mash + sparge). Forms used: CaSO4·2H2O, CaCl2·2H2O, MgSO4·7H2O; calcium carbonate is counted as 100 % dissolved (expressed as HCO3); the potassium from KCl is not tracked. The “Salt additions (mg/L)” row is added to the subtotal; the salts are added automatically to the recipe ingredients (“— auto” rows), at their price in the Ingredients database.</li>
+          <li><b>Mash pH</b> (estimate, EZ Water 3.0 model): pH of the grist in distilled water (weighted average of the malts: base malt 5.7; crystal 5.22 − 0.00504 × °Lovibond; roasted 4.71; acidulated malt 3.44; type recognised from the name, roasted also from 500 EBC), corrected by the water’s residual alkalinity (HCO3, Ca, Mg, salts included) and the mash thickness. Enter the <b>target pH</b> (5.4 by default) and the <b>lactic acid share</b> (50 % by default; field or slider, each follows the other; the phosphoric share is shown next to them) (phosphoric does the rest, as a share of the acidification): the app calculates the ml of 80 % lactic acid and 75 % phosphoric acid for <b>all the water</b> (mash + sparge, same concentration). Empty target pH or above the pH without acid = no acid. The acids are added to the recipe ingredients (“— auto” rows, in g: ml × density 1.20 / 1.58), with cost, stock and shopping list like the other ingredients.</li>
         </ul>
 
         <h3 id="c-divers">Ingredients and consumables</h3>
         <figure>
           <img src="img/en/conception-ingredients.jpg" alt="Recipe ingredients and consumables" />
-          <figcaption>Ingredients (in grams) and consumables (in their own unit: caps, bottles…).</figcaption>
+          <figcaption><b>Ingredients</b> section (in grams, with their <b>use</b>); <b>consumables</b> (in their own unit: caps, bottles…) have their own section just below.</figcaption>
         </figure>
+        <ul>
+          <li><b>Use</b>: time of addition (Mash, Boil, End of boil, Fermenter, Bottling), prefilled from the <b>usage</b> column of the Ingredients database and editable for each recipe.</li>
+          <li><b>Sugars</b>: an ingredient whose database row gives a <b>potential</b> (L°/kg) is a sugar (database supplied with white sugar 384, dextrose 350, candi sugar 380, honey 290, lactose 292, maltodextrin 334, light and dark brown sugar 384). It dissolves completely: no brewhouse efficiency. In the <b>mash</b>, the <b>boil</b> or at the <b>end of boil</b>, it raises the OG (recipe summary) and the end-of-boil gravity (Process, water quantities); gravities before the boil do not include it. <b>FG</b>: the yeast attenuation applies to the whole end-of-boil gravity, sugar included (so 5 kg of sugar raise the FG). The <b>fermentable</b> column (%, empty = 100 %) gives the share of the sugar concerned: the rest stays whole in the FG (lactose 0 %). In the <b>fermenter</b>, it only raises the alcohol. <b>Calculate</b>: with a sugar counted in the OG, a window asks which ingredients to adjust, the <b>malts</b> (sugars fixed) or the <b>fermentable sugars</b> (malts fixed; several sugars change in proportion to their quantity). The calculation stops at the target OG, or when the adjusted ingredients reach 0 (message “Target OG not reached”). This window comes with the Calculate button and the OG / IBU sliders of the summary; with a sugar, changing the target OG or target IBU field does not start a calculation.</li>
+        </ul>
 
         <h3 id="c-process">Rests, water quantities, priming</h3>
         <figure class="half">
-          <img src="img/en/conception-paliers.jpg" alt="Mash rests" />
-          <figcaption>Mash rests: temperature and duration of each step; arrows to reorder, cross to delete. The fields are read-only: the <b>pencil</b> at the end of the row makes them editable until you click <b>OK</b> (or press <kbd>Enter</kbd>); a row added with ＋ opens directly for editing. Clicking a row highlights it.</figcaption>
+          <img src="img/en/conception-paliers.jpg" alt="Rests" />
+          <figcaption>Rests: two parts, <b>Hot side</b> and <b>Cold side</b> (Cooling 20 °C 30 min and Fermentation 20 °C 43,200 min by default), each with its own ＋. Temperature and duration of each step; arrows to reorder, cross to delete. The fields are read-only: the <b>pencil</b> at the end of the row makes them editable until you click <b>OK</b> (or press <kbd>Enter</kbd>); a row added with ＋ opens directly for editing. Clicking a row highlights it.</figcaption>
         </figure>
         <figure class="half">
           <img src="img/en/conception-eau-quantites.jpg" alt="Water quantities" />
@@ -362,7 +366,7 @@
         </figure>
         <figure class="half">
           <img src="img/en/conception-resucrage.jpg" alt="Priming and CO2" />
-          <figcaption>Priming: sugar (g/L), CO₂ after bottle conditioning and total quantity of sugar to prepare.</figcaption>
+          <figcaption>Priming: sugar (g/L) and beer temperature, which gives the residual CO₂ (already dissolved); CO₂ after bottle conditioning, primed volume and total quantity of sugar to prepare.</figcaption>
         </figure>
 
         <h3 id="c-bilan">Recipe summary and costs</h3>
@@ -372,20 +376,13 @@
         </figure>
         <p>
           Original gravity, IBU (just below, the two draggable cursors), final gravity, alcohol, IBU / OG and RBR ratios, with
-          the expected range for the chosen style, then the estimated colour of the beer.
+          the expected range for the chosen style, then the estimated colour of the beer: the “Beer colour” bar, from lightest to darkest, graduated in EBC (0 to 80) or SRM (0 to 40) depending on the chosen unit, with the style’s expected colour range below it.
         </p>
         <p><b>Draggable cursors</b>: the <b>OG</b> and <b>IBU</b> cursors have a small <b>round handle</b> above them. Drag it with the mouse: the <b>target OG</b> or <b>target IBU</b> changes like the cursor value (the field follows live); on release, the recipe is recalculated as with the <b>Calculate</b> button and the cursor stays where you dropped it. The other cursors are indicators and do not move.</p>
         <figure class="half">
           <img src="img/en/conception-couts.jpg" alt="Cost summary" />
           <figcaption>Costs: malts, hops, yeasts, ingredients, electricity, water, consumables, total and cost per litre.</figcaption>
         </figure>
-
-        <h3 id="c-orga">Sensory analysis</h3>
-        <figure>
-          <img src="img/en/conception-organoleptique.jpg" alt="Sensory analysis of the brew" />
-          <figcaption>Tasting sheet (BJCP scoresheet out of 50): visible as soon as the bottling date is filled in.</figcaption>
-        </figure>
-        <p>Tasting date, measured gravities, actual ABV, colour, clarity, head, carbonation, then notes and comments for each criterion (aroma, appearance, flavour, mouthfeel, overall impression).</p>
 
         <h2 id="formules">Entering mathematical expressions</h2>
         <p>
@@ -451,7 +448,7 @@
         <ul>
           <li>Each database has a <b>stock</b> column (kg for malts, g for hops and ingredients, sachets for yeasts, units for consumables, litres for waters).</li>
           <li>Waters database: <b>price/L</b> and <b>stock (L)</b> for mineral waters; their cost is included in the water cost of the recipe.</li>
-          <li>When the recipe’s <b>brewing date</b> is entered, its components are deducted from stock, only once. Clearing the date puts them back in stock.</li>
+          <li>The <b>Brew</b> button of Design deducts the recipe’s components from stock, only once; deleting the batch puts them back in stock.</li>
         </ul>
 
         <h2 id="bibliotheque">Library and imports</h2>
@@ -462,17 +459,19 @@
         <ul>
           <li>“Save” in the Design screen stores the current recipe in the library (updated if it is already there). A recipe already in the library (a copy, for instance) is also updated there by the automatic save and when the Library is opened. A new recipe left empty (no malt, hop, yeast or ingredient, and no name other than “New recipe”) is not stored there.</li>
           <li><b>Shopping list on loading</b>: when a recipe is opened from the library (pencil or copy) and the shopping list is not empty, a window asks whether to <b>empty and recalculate</b> it for this recipe (“Yes”) or to <b>keep it as it is</b> (“No”). The “Do not show this window again” box remembers the answer; the “Shopping list when loading a recipe” setting (Settings › General settings) lets you change your mind.</li>
-          <li><b>PDF</b> (<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>): creates the recipe PDF (brew sheet with the “Classic” look, A4), saved in the downloads folder under the recipe name. <b>Export beer.xml</b> (<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m5 11-3 3"/><path d="m5 17-3-3h10"/></svg>): saves the recipe as <code>beer.xml</code> (BeerXML 1.0), readable by BeerSmith, Brewfather… and by the OpenMaltForge import.</li>
+          <li><b>Export</b> (<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m5 11-3 3"/><path d="m5 17-3-3h10"/></svg>): a window asks for the formats you want, several choices possible: <b>PDF</b> (brew sheet with the “Classic” look, A4), <b>beer.xml</b> (BeerXML 1.0, readable by the import) and <b>BeerJSON</b> (BeerJSON 1.0, .json file). The files are saved in the downloads folder under the recipe name (the browser may ask once for permission to download several files).</li>
+          <li><b>Email</b> (<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>): same format window; the <b>Send</b> button opens the compose window of your mail software with the files attached (a copy is kept for 7 days in OpenMaltForge’s <code>envois</code> folder). Attachments depend on the software: Thunderbird, Evolution, Outlook, Mail (macOS) accept them; webmail in the browser (Gmail…) does not.</li>
+          <li><b>Icons at the end of the row</b>: eye (read-only recipe sheet, with “Open in the design screen”, or “Copy to edit” for an imported recipe), pencil, copy (creates “Name (copy)” and opens it in the Design screen), ↻ (incomplete imported recipe), Export, email and cross. Clicking a row highlights it.</li>
           <li><b>Pencil</b>: opens the recipe in the Design screen. <b>Cross</b>: deletes it (after confirmation), straight away in the database; if it is the recipe open in the Design screen, a new recipe replaces it there.</li>
-          <li>Columns: name, brewer, achieved, style, OG, FG, IBU, EBC, ABV, malts, hops, yeasts; a row of filters and sorting by clicking the header. The eraser button clears all the filters.</li>
+          <li>Columns: name, brewer, achieved (green tick: at least one batch), style, OG, FG, IBU, EBC, ABV, malts, hops, yeasts; a row of filters and sorting by clicking the header. The eraser button clears all the filters.</li>
           <li><b>Card view</b>: display as cards; the <b>OpenMaltForge mug</b> takes the colour of the beer. The <b>portrait / landscape</b> switch (same design as the theme switch, with portrait and landscape icons), next to the view button, shows the cards in width: the mug on the left, the same values on the right, the icons at the top (choice remembered). When the window is too narrow for a landscape card (under 520 px), cards are always shown in portrait and the switch disappears; your choice comes back as soon as the width allows. A <b>click on a card</b> opens the recipe sheet (read-only); the <b>pencil ✎</b>, among the icons that appear when hovering over the card, opens it in Design. The fields of the cards are read-only.</li>
-          <li><b>Brew number</b>: <code>year#rank</code> (e.g. <code>2026#12</code>), rank by brewing date among the recipes of the year, imported recipes excluded. It appears on the labels and in the HTML.</li>
+          <li><b>Brew number</b>: <code>year#rank</code> (e.g. <code>2026#12</code>), see <a href="#brassins">Batches</a>. It appears on labels and in the HTML.</li>
         </ul>
         <h3 id="bi-import">Importing a recipe</h3>
         <ol>
           <li>In the Library, click <b>Import beer.xml</b> (BeerXML 1.0 file, exported by BeerSmith, Brewfather, Brewer’s Friend…) or <b>Import PDF</b> (printout of a Brewfather recipe, BeerSmith PDF export). Several files can be chosen at once.</li>
           <li><b>Brewer name</b> (beer.xml): if it is not given in the file, a box asks for it (list of known brewers); “Skip” leaves it empty (“-”).</li>
-          <li><b>Style</b> (beer.xml): a style unknown to the database can be matched to a BJCP style from the list; otherwise it stays as text.</li>
+          <li><b>Style</b> (beer.xml, PDF): a style not found in the BJCP styles (after looking for a close name) becomes <b>34C Experimental Beer</b>.</li>
           <li><b>Ingredient matching</b>: for each ingredient missing from the database under that name, choose the matching ingredient (type a few letters to filter). A field left empty keeps the ingredient as plain text in the recipe and adds it to the “To look up” list (Settings).</li>
           <li>The recipe appears in the library, <b>read-only</b> (padlock): the eye views it; to change it, copy it (copy button), the copy opens in the Design screen. Importing the same file again replaces the recipe instead of duplicating it.</li>
         </ol>
@@ -486,6 +485,56 @@
           <img src="img/en/bibliotheque-cartes.jpg" alt="Library in card view" />
           <figcaption>Card view of the library.</figcaption>
         </figure>
+
+        <h2 id="brassins">Batches (brew log)</h2>
+        <figure>
+          <img src="img/en/brassins.jpg" alt="Batches as a list" />
+          <figcaption>Batch screen: one batch per row, filters and sorting.</figcaption>
+        </figure>
+        <p>The <b>Batches</b> menu (after Library) lists the batches created with the <b>Brew</b> button of Design, as a <b>list</b> or as <b>cards</b> (like the Library, with the portrait / landscape switch): name, version, no., style, status, brew date, planned and actual OG, actual FG, actual ABV, actual efficiency. A row of filters (numeric expressions as in the databases) and sorting by clicking the header. The view button (list / cards) and the portrait / landscape switch are in the middle of the title bar, as in the Library; clicking a row of the list highlights it. Icons: pencil (batch sheet; also on the cards, on hover), brew sheet of the batch, cross (deletion after confirmation: the deducted amounts are returned to stock). Clicking a card opens the sheet.</p>
+        <p>A batch keeps a <b>frozen copy</b> of the recipe: changing the recipe afterwards does not change it, and brewing the same recipe again creates a new batch (history kept). The <b>version</b> numbers the batches of a same recipe: 1 = first batch of the recipe, then 2, 3… (Brew or New version button); it can be changed in the sheet. The <b>number</b> <code>year#rank</code> follows the brew date among the batches of the year; it appears on labels, the brew sheet and the HTML. A brewed recipe gets the green “Achieved” tick in the Library.</p>
+        <p>When updating to 6.16, each recipe already brewed (brew date filled in) becomes, once, a “Completed” batch, with its dates, its analysis and its actual values.</p>
+        <h3 id="br-fiche">Batch sheet</h3>
+        <figure>
+          <img src="img/en/brassin-fermentation.jpg" alt="Batch fermentation" />
+          <figcaption>Dated readings, gravity and temperature curve, additions and calculated actual values.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Start the brew</b> (header button): <b>real-time</b> run of the temperature curve, full screen. The screen opens paused: when you click <b>play</b>, a red vertical bar starts at time 0 and moves to the right (in real time it moves slowly: about 1 pixel every 5 to 10 seconds); a sound plays at each point (temperature reached, end of a step) and at each hop addition. During the last 30 seconds before each one, the screen greys out and a countdown in very large digits appears, with a sound at zero; before a hop addition, a green hop icon blinks under the number with the list of hops to add (additions are also marked in green on the curve; Dry hop hops appear there too, their minutes counted from the start of the boil, 6.16.20). Ingredients planned for the <b>Boil</b> (sugars…) are added by default at the <b>start of the boil</b>: marked the same way on the curve, with a blinking green pot icon and their list during the countdown. Top centre: <b>play</b> / <b>pause</b> (one replaces the other), <b>skip</b> (to the next point; if that point carries an addition, the bar stops 30 s before it and the countdown starts) and <b>stop</b> (confirmation: No = the run continues, Yes = back to the batch sheet), with the <b>elapsed</b> and <b>remaining</b> time below. Both times also follow the foot of the red bar: elapsed on the left, remaining on the right, over the axis times. The screen stays on while playing.</li>
+          <li><b>Steps, measurements, timers, resume</b> (6.16.17): after the boil the curve continues with the <b>Whirlpool / Hopstand</b> (at the highest temperature of those hops, for their longest time) then <b>chilling</b> down to the pitching temperature (middle of the yeast’s range, 20 °C by default). At the end of each temperature rise or fall, the bar <b>waits</b>: a red “Waiting” banner appears with the <b>Temperature reached</b> button; a click restarts the run and everything after is shifted accordingly (clicking early jumps straight to the point). Below the curve: the list of <b>steps to tick</b> (heat the water, mash in, rests, sparge, boil, end of boil, whirlpool, chill, transfer, pitch), the current step highlighted, with their <b>measurement fields</b> (mash water volume, actual rest temperatures and times, gravity before sparging, sparge water, volume and gravity at the start and end of the boil, volume and OG in the fermenter) written straight into the brew sheet. Two <b>reminders</b> (bell icon) appear large with a sound: “Heat the sparge water” at the start of the last rest before sparging, “Take the yeast out of the fridge” at the start of the boil. The run state is saved with the brew: if the window closes or the computer goes to sleep, “Start the brew” offers to <b>resume</b> (time elapsed counts if the run was playing) or to start over; <b>Stop</b> ends the run and clears that state.</li>
+          <li><b>Full-width curve, zoom</b> (6.16.18): the curve spans the whole width of the window. The mouse <b>wheel</b> zooms the time axis, centred under the pointer (temperatures stay whole in height); <b>dragging</b> moves the view; a <b>double-click</b> returns to the whole curve. On a touch screen: pinch with two fingers. The red bar is hidden when the current moment is outside the view. Each rest (and the Whirlpool) carries a label on the curve with its name and temperature (6.16.19).</li>
+          <li><b>Resume from Brews, steps on the curve, finish</b> (6.16.21): on the Brews screen, the <b>▷</b> button at the end of the row (and among the card icons) reopens the brew run directly, without asking: as long as the brew is not finished, time keeps running (window closed or computer asleep included, if it was playing) and the red bar sits at the time elapsed since Play was clicked, pauses and temperature waits deducted. Each step appears on the curve: thin vertical line and name written vertically at the bottom, the current step in yellow. The <b>Brew finished</b> button, on the last row of the steps, asks for confirmation, sets the brew status to “Finished”, stops and clears the run and returns to the brew sheet.</li>
+          <li><b>Timeline</b> (6.16.33): section of the brew sheet, under “Mash steps performed”. The <b>＋</b> button adds as many rows as you like, each with a name, a <b>time</b> and a <b>duration</b> in minutes; ▲ ▼ ✎ ✕ as in the Mash rests of the Design screen. Time 0 is the <b>start of heating the mash water</b>; a <b>negative</b> time falls before it (e.g. −60: take the yeast out of the fridge, −20: fill the vessel). In the run, each row is a vertical line with its name written along it, a step to tick (bell) and a reminder shown large with a sound at its time. The run follows the brew’s mash rests and this Timeline, with no automatically added step (hop and ingredient additions stay at the recipe’s times). Former mash rest rows with a negative time are moved here on update. The time axis is graduated in <b>hours:minutes</b>, with a step that adapts to the zoom (down to 30 s). The resume button disappears once the brew is finished (list and cards).</li>
+          <li><b>6.16.23</b>: the resume button of the Brews screen has the <b>↺</b> icon; for a finished brew its place stays empty so the icons stay in the same column. The temperature curve of the brew sheet stops <b>1 h after the end of the boil</b>.</li>
+          <li><b>6.16.24</b>: when the run opens, the curve shows the <b>first 6 hours</b> (from the first preparation step); double-click = whole run. The footer (licence, version number) stays visible on this screen.</li>
+          <li><b>6.16.26</b>: <b>Go back to the previous point</b> button (between Play and Forward; another click goes further back, temperatures to reach after the new position must be confirmed again). The space of the “Temperature reached” banner is always reserved (the screen no longer jumps). The <b>↺</b> button of the Brews screen puts the red bar at the <b>real time elapsed since the brew was first started</b> (pauses and waits included) and resumes playback.</li>
+          <li><b>6.16.27</b>: <b>Forward</b> and <b>Go back to the previous point</b> also stop at the Timeline steps (preparations with a negative time, start at 0:00), in addition to temperature rises and additions. Reminders (e.g. “Take out the yeast”) show under the controls, in the same reserved area as “Temperature reached”.</li>
+          <li><b>6.16.29</b>: “Temperature reached” clicked early on a point that carries an addition (e.g. boil with hops or sugars) puts the bar 30 s before that point and starts playback: the addition’s countdown runs, as with Forward.</li>
+          <li><b>6.16.31</b>: a passed mash rest (the next step has started, the last one at the end of the run) is ticked and struck through automatically; unticked by hand, it stays unticked; “Go back to the previous point” unticks the automatically ticked steps that are no longer passed.</li>
+          <li><b>6.16.32</b>: “Stop” keeps the run: resuming (↺ or “Start the brew › Resume”) restarts from the stop position if it is ahead of the current time, otherwise from the real time elapsed since the first start.</li>
+          <li><b>6.16.33</b>: during the countdown to a <b>hop</b> addition, a beep sounds every 0.5 seconds.</li>
+          <li><b>6.16.34</b>: the <b>duration</b> of a Timeline row counts in the run: it shows with the name, the step stays current until the duration ends (two beeps); Forward and Go back to the previous point also stop at that end. Before heating starts, steps have no temperature: the curve stays at 0.</li>
+          <li><b>Samples</b> (6.16.35): section of the brew sheet, under the Timeline. The <b>＋</b> button adds a row numbered automatically (1, 2, 3…) with a <b>time</b> in minutes and a <b>gravity</b>; ▲ ▼ ✎ ✕ as in the Timeline, and rows are renumbered when one is deleted or moved. Time 0 is the <b>start of the first mash rest</b> (a negative time falls before it). In the run, each sample is a vertical line “Sample 1”, a step to tick and a reminder with a sound at its time. “New version” keeps the times and clears the gravities.</li>
+          <li><b>6.16.36</b>: in the run, each Timeline action and each sample keeps its <b>button</b> until you click it: the click ticks the step in the table. Actions not done yet <b>pile up</b> side by side, the newest on the right, and are no longer ticked automatically (mash rests still are). Step table: chronological order, measurements aligned in columns, and a <b>Gravity</b> field on each sample, which fills in the Samples section of the brew sheet.</li>
+          <li><b>6.16.37</b>: the brew clock starts when you click the <b>button of the first action</b> (the step is also ticked) or <b>Play</b>. The free timer has been removed.</li>
+          <li><b>6.16.38</b>: the <b>Batch</b> button of the run goes back to the brew sheet <b>without stopping it</b> (it keeps going, sounds included, even on another screen); on the sheet, the <b>Timeline</b> button returns to it. It continues until “Brew finished” (or “Stop”); if OpenMaltForge was closed, the red bar is put back at the real time on return. A step or sample added, changed or deleted after the start updates the curve and the table. Each click on an action button, or on “Temperature reached”, records the <b>date and time</b> (“Done on” column, also shown on the sheet). Samples: the <b>＋＋</b> button adds several at once (start time, number, interval), after the existing rows.</li>
+          <li><b>6.16.39</b>: <b>Brew</b> takes over the Timeline and the sample times of the <b>last batch created</b>, whatever its recipe (gravities and times done left empty). The table of the run is now called <b>Log</b>: it includes the <b>Start of heating</b> (time 0, dated when reached) and, for each mash rest, a <b>Water volume</b> field (first rest = mash water, sparge = sparge water of the brew sheet). The log of the recipe’s last batch is copied into the <b>NOTES</b> of the HTML screen as soon as an action or a measurement is recorded.</li>
+          <li><b>6.16.40</b>: clicking “Temperature reached” also <b>ticks</b> the mash rest that starts (likewise for Start of heating when time 0 is reached). Each row of the Log has a <b>notes</b> field, copied into the NOTES of the HTML screen.</li>
+          <li><b>6.16.41</b>: the curve of the run extends at least to the <b>last hop addition</b> (dry hop included). After clicking <b>Brew finished</b> and confirming, none of the batch’s information can be changed (brew sheet and measurements read-only).</li>
+          <li><b>6.16.42</b>: <b>cooling</b> follows the row placed right after the boil (Cold side): the curve goes down to its temperature over the duration entered. There is no cooling rate in the Settings any more.</li>
+          <li><b>Identity</b> (on one row): number, source recipe, <b>status</b> (Planned, Brewed, Fermenting, Packaged, Completed), version (editable), brew date, brewer. <b>New version</b> button: creates a new batch from this one (ingredients, amounts used, lots, alpha, pitching; next version, status Planned, today’s date, without readings, dates or analysis) and <b>deducts its stock</b>. <b>Batches</b> (back to the list), <b>Sheet</b> and <b>Labels</b> buttons: brew sheet and labels of this batch (its number, its dates, its actual values).</li>
+          <li><b>Ingredients used</b>, <b>Mash steps performed</b> and <b>Volumes and gravities achieved</b>: cards over two thirds of the width for ingredients and volumes, one third for mash steps. Ingredients: planned amount, amount used, lot, actual alpha of hops; the <b>＋</b> button adds an ingredient (list of the malts, hops and yeasts of the database; planned “-”); the <b>red cross</b> at the end of a row removes an ingredient from the batch and returns its amount to stock; changing an amount used <b>corrects the stock by the difference</b>. Actual mash steps (temperature, time), actual volumes and gravities at each step (the same fields as the brew sheet). Calculated: <b>actual mash efficiency</b> (gravity and volume at the start of the boil), <b>actual brewhouse efficiency</b> (OG and volume in the fermenter), volume and OG <b>differences</b> from the plan.</li>
+          <li><b>Pitching</b>: yeast, lot, best-before date, amount or starter, pitching temperature.</li>
+          <li><b>Fermentation</b>: dated <b>readings</b> (gravity, temperature, note; ＋ button) and their <b>curve</b> (gravity in yellow, temperature in blue); dated <b>additions</b> (dry hop, fruit, fining…, amount, note). Calculated: <b>actual apparent attenuation</b> and <b>actual ABV</b>, from the actual OG and the FG (the Packaging one, otherwise the last reading).</li>
+          <li><b>Packaging</b> (on one row): bottling date (not before the brew date), FG, packaged volume, bottles, kegs, priming sugar, amount, target CO₂.</li>
+          <li><b>Sensory analysis</b> (below) and <b>To improve</b>.</li>
+        </ul>
+        <h3 id="c-orga">Sensory analysis</h3>
+        <figure>
+          <img src="img/en/conception-organoleptique.jpg" alt="Sensory analysis of the brew" />
+          <figcaption>Tasting sheet (BJCP scoresheet out of 50) of the batch sheet.</figcaption>
+        </figure>
+        <p>Tasting date, colour, clarity, head, carbonation, then notes and comments for each criterion (aroma, appearance, flavour, mouthfeel, overall impression).</p>
 
         <h2 id="bases">Ingredient databases</h2>
         <p><b>Malts, Hops, Yeasts, Waters, Styles, Ingredients, Consumables</b> screens: the reference database used by the recipes.</p>
@@ -501,7 +550,7 @@
           <li><b>Styles</b>: the 123 BJCP 2021 styles with description, ranges (IBU, SRM, OG, FG, ABV) and water profiles; <b>＋ Style</b> to add one. “Specialty” styles without ranges (OG, FG, IBU, SRM, ABV: 21B, 27, 28 to 34) get, for each missing range, the lowest and highest values of all styles, so the summary and the calculation stay consistent.</li>
         </ul>
         <h3 id="b-filtres">Filters</h3>
-        <p>Each column has its own filter box, just under the header. Several filters add up: a row is shown only if it meets all of them. The <b>eraser</b> button at the end of the row clears all filters and goes back to sorting by name. The Library <b>Style</b> filter works like the style in Design: drop-down list on click, or at least 3 letters to filter, then arrows and <kbd>Enter</kbd> or click; the filter applies when a style is chosen, and emptying the box removes it. On a numeric column (EBC, alpha, attenuation, price, stock, ions, style ranges…), the filter accepts a mathematical expression; <i>x</i> stands for the column value:</p>
+        <p>Each column has its own filter box, just under the header. Several filters add up: a row is shown only if it meets all of them. The <b>eraser</b> button at the end of the row clears all filters and goes back to sorting by name. The Library <b>Style</b> filter works like the style in Design: drop-down list on click, or at least 3 letters to filter, then arrows and <kbd>Enter</kbd> or click; the filter applies when a style is chosen, and emptying the box removes it. On a numeric column (EBC, alpha, attenuation, price, stock, ions, style ranges, OG / FG / IBU / EBC / ABV of the Library…), the filter accepts a mathematical expression; <i>x</i> stands for the column value:</p>
         <table>
           <tr><th>Expression</th><th>Rows shown</th></tr>
           <tr><td><code>pils</code></td><td>text column: the value contains “pils” (ignoring case and accents)</td></tr>
@@ -537,7 +586,7 @@
           <img src="img/en/html.jpg" alt="HTML rendering of the recipe" />
           <figcaption>HTML code of the recipe sheet, to copy (“Copy” button) for a website or a forum.</figcaption>
         </figure>
-        <p>The <b>EAU</b> (water) table follows the Design screen’s “Water quantities” (mash water, sparge water, mash + sparge total); <b>PARAMETRES</b> also gives the boil time (no brew number or electricity in this output), and the <b>PROCESS</b> table follows the Process phases.</p>
+        <p>The <b>EAU</b> (water) table follows the Design screen’s “Water quantities” (mash water, sparge water, mash + sparge total); <b>PARAMETRES</b> also gives the boil time (no brew number or electricity in this output), and the <b>PROCESS</b> table follows the Process phases. It also gives the temperature of Whirlpool / Hopstand hops, the chosen IBU and colour formulas, the attenuation based on mash temperature, the mash pH (without acid and target) with the acids, and the use of each ingredient. This output can be turned off in Settings › Preferences (“Generate the recipe HTML”): the HTML screen then disappears from the menu and the recipes’ HTML is no longer calculated.</p>
 
         <h2 id="etiquettes">Labels</h2>
         <figure>
@@ -566,9 +615,48 @@
         <ul>
           <li>Five <b>layouts</b>: Classic, Form to fill in, Rock poster, Step by step, Brew log.</li>
           <li>Colours of the frame / accent, the background and the font; choice of the font (each name shown in its own font).</li>
-          <li>You can <b>type directly in the sheet</b>: volumes, gravities and rests actually obtained, and brewing notes; everything is saved with the recipe.</li>
+          <li>You can <b>type directly in the sheet</b>: volumes, gravities and rests actually obtained, and brewing notes; everything is saved with the recipe (with the batch when the sheet is opened from a batch).</li>
           <li>The <b>temperature curve</b> shows the chosen unit (°C or °F) next to each temperature: scale and rests.</li>
           <li><b>Print / PDF</b>.</li>
+        </ul>
+
+        <h2 id="outils">Tools</h2>
+        <p>The <b>Tools</b> menu (☰, just before Settings) opens on four <b>cards</b>, one per category, listing their tools. Clicking a card shows the tools of that category; the <b>← Categories</b> link at the top of the screen takes you back to the cards. The tools do not depend on the recipe: fields start empty (default constants are in italics), values are kept for the session, and gravities, temperatures, volumes and weights follow the chosen units.</p>
+        <figure>
+          <img src="img/en/outils.jpg" alt="Tool category cards" />
+        </figure>
+        <h3>General</h3>
+        <ul>
+          <li><b>Mixture temperature</b>: temperature of a mix of <b>cold liquid</b> and <b>hot liquid</b>, each with its volume and temperature (in the chosen units). By default: 6 L of cold liquid at −16 °C and, for the hot liquid, the fermenter wort minus 6 L at 95 °C. A cold liquid at 0 °C or below is treated as ice (it must be melted then warmed). An empty box takes the default value. The result is shown in yellow, like the electricity total. The <b>Calculations</b> and <b>Contact me</b> sections are below <b>Fonts</b>.</li>
+          <li><b>Alcohol / Attenuation / Calories</b>: OG and FG → alcohol (% ABV and % ABW), energy and carbohydrates per 100 mL, apparent and real attenuation, original, apparent and real extract (°P).</li>
+          <li><b>Pitch rate / Yeast starter</b>: OG, wort volume, pitch rate (6 choices, from dry yeast to strong lager), yeast type (liquid or dry), billion cells per pack and, optionally, viability from the manufacturing date → cells needed, packs to use, dry yeast (g). With the number of packs and the starter gravity (1.036 by default): starter volume, dry malt extract to dissolve and resulting cells.</li>
+          <li><b>Refractometer / Brix</b>: initial Brix → OG (Brix divided by the wort correction factor, 1.04 by default); with the current Brix during fermentation: corrected current gravity (Sean Terrill formula), apparent attenuation and alcohol. <b>Calibrate</b>: a gravity measured with a hydrometer and the Brix read on the same wort give your refractometer’s correction factor.</li>
+          <li><b>Gravity adjustment</b>: current and target gravity, current volume → water to add and final volume to lower the gravity; to raise it, amount of addition (table sugar, dextrose, dry or liquid malt extract) or volume to boil off and extra boil minutes (hourly evaporation from Settings by default).</li>
+          <li><b>Hydrometer temperature correction</b>: gravity read, wort temperature and calibration temperature (20 °C by default) → corrected gravity.</li>
+          <li><b>Carbonation</b>: with <b>sugar</b>, target carbonation, volume to package and highest fermentation temperature → residual CO₂, table sugar, dextrose or dry malt extract (g); <b>forced</b>, serving temperature → pressure (bar and psi).</li>
+          <li><b>Hop freshness</b>: a hop from the database fills in the alpha acids; with the loss after 6 months at 20 °C, the packaging, the storage temperature and time → remaining alpha acids, percentage lost and freshness factor (Mark Garetz formula).</li>
+        </ul>
+        <h3>Brewing conversions</h3>
+        <ul>
+          <li><b>Gravity</b>: SG, gravity points, °Plato, °Brix.</li>
+          <li><b>Colour</b>: SRM, EBC, °Lovibond.</li>
+          <li>A value entered in one field updates all the others (the same for unit conversions).</li>
+        </ul>
+        <h3>Unit conversions</h3>
+        <ul>
+          <li><b>Volume</b>: litres, millilitres, US units (spoons, fluid ounce, cup, pint, quart, gallon, barrel) and imperial units.</li>
+          <li><b>Weight</b>: kilograms, grams, pounds, ounces, stones.</li>
+          <li><b>Temperature</b>: °C, °F, kelvin.</li>
+          <li><b>Pressure</b>: psi, bar, kPa, atmosphere.</li>
+        </ul>
+        <h3>Mash</h3>
+        <figure>
+          <img src="img/en/outils-empatage.jpg" alt="Tools of the Mash category" />
+        </figure>
+        <ul>
+          <li><b>Mash strike water temperature</b>: ambient, grain and target temperatures, water volume, grain amount and tun heat capacity → temperature of the water to pour.</li>
+          <li><b>Mash infusion temperature (infusion step)</b>: current, target and added water temperatures (100 °C by default), water volume, grain, tun capacity → water to add.</li>
+          <li><b>Mash tun calibration</b>: tun temperature, volume and temperature of hot water, temperature after 5 minutes → tun heat capacity, in litres of equivalent water, to enter in the two previous tools (0 if the tun is preheated).</li>
         </ul>
 
         <h2 id="parametres">Settings</h2>
@@ -581,14 +669,14 @@
           <figcaption>Process: phases and steps edited with the pencil, gravity calculated on every row.</figcaption>
         </figure>
         <ul>
-          <li><b>Equipment &amp; process</b>: equipment name, <b>maximum mash volume</b> (a red field and a warning show when mash water + malt reach it), mash efficiency, <b>dead volume under the basket</b> and <b>hourly evaporation rate</b>; <b>Default values</b>: heating, cooling, target OG and IBU, mash ratio (applied to each new recipe; the boil time is set in the mash steps of the Design screen). The volume to bottle and the recipe’s mash ratio are entered on the Design screen.</li>
-          <li><b>Process</b>: the process in phases (by default: Mashing; Sparging &amp; Boil; Fermentation &amp; Bottling), step by step, with the volume and the gravity calculated on every row. <b>＋ Phase</b> adds a phase, <b>＋</b> (at the head of the columns) adds a step to the phase; the <b>pencil</b> at the end of each row makes the phase name, or the step name, losses and additions, editable (<b>OK</b> or Enter to confirm); ▲ ▼ move a step (at the edge of a phase it moves into the neighbouring phase) or a phase; ✕ deletes (a phase that contains steps asks for confirmation). An empty box takes the automatic value from the Settings. The OG row ends the cooling phase (“Wort contraction” step), otherwise the phase before fermentation, the FG row ends the last phase. Before the <b>wort contraction on cooling</b>, volumes are measured hot: the gravity (read on a cooled sample) is calculated on the equivalent cold volume, so the contraction does not change the gravity. <b>↺ default</b> returns to the original process. The <b>total water volume</b> adds up all the Process “Additions” (mash, dead volume, sparge, priming, custom additions). The <b>initial water temperature</b> (used for electricity) is the last row of the volumes table, under the Process.</li>
-          <li><b>Brewing settings</b>: a single list, in this order: maximum stainless fermenter volume, loss at the bottom of the fermenter, crushed dry malt displacement, water retention by the grains grain potential (calculated from the malts, read-only) and <b>grain absorption</b> (L/kg); an empty box takes the automatic value. The other values are set where they are used: Design (grains, ratio, volume to bottle, boil time), Process (trub, contraction, priming, ice) and Equipment &amp; process.</li>
+          <li><b>Equipment &amp; process</b>: equipment name, <b>maximum mash volume</b> (a red field and a warning show when mash water + malt reach it), mash efficiency, <b>dead volume under the basket</b> and <b>hourly evaporation rate</b>; <b>Default values</b>: heating, target OG and IBU, mash ratio (applied to each new recipe; the boil time is set in the Mash rests of the Design screen). The volume to bottle and the recipe’s mash ratio are entered on the Design screen.</li>
+          <li><b>Process</b>: the process in phases (by default: Mashing; Sparging &amp; Boil; Fermentation &amp; Bottling), step by step, with the volume and the gravity calculated on every row. <b>＋ Phase</b> adds a phase, <b>＋</b> (at the head of the columns) adds a step to the phase; the <b>pencil</b> at the end of each row makes the phase name, or the step name, losses and additions, editable (<b>OK</b> or Enter to confirm); ▲ ▼ move a step (at the edge of a phase it moves into the neighbouring phase) or a phase; ✕ deletes (a phase that contains steps asks for confirmation). An empty box takes the automatic value from the Settings. The OG row ends the cooling phase (“Wort contraction” step), otherwise the phase before fermentation, the FG row ends the last phase. Before the <b>wort contraction on cooling</b>, volumes are measured hot: the gravity (read on a cooled sample) is calculated on the equivalent cold volume, so the contraction does not change the gravity. <b>↺ default</b> returns to the original process. The <b>Sugar addition</b> step (with the grams of sugar) appears when the recipe contains a sugar added in the boil or at the end of boil (first placed in phase 2, before the boil); it moves and is edited like the others but cannot be deleted, and is hidden without sugar while keeping its place. Gravities before this step do not include that sugar. The <b>total water volume</b> adds up all the Process “Additions” (mash, dead volume, sparge, priming, custom additions). The <b>initial water temperature</b> (used for electricity) is the last row of the volumes table, under the Process.</li>
+          <li><b>Brewing settings</b>: a single list, in this order: maximum stainless fermenter volume, loss at the bottom of the fermenter, crushed dry malt displacement, water retention by the grains, grain potential (calculated from the malts, read-only) and <b>grain absorption</b> (L/kg); an empty box takes the automatic value. The other values are set where they are used: Design (grains, ratio, volume to bottle, boil time), Process (trub, contraction, priming) and Equipment &amp; process.</li>
           <li><b>Electricity needs</b>: power and duration of each item, kWh and cost. The “Sparge water heating (12 → 78 °C)” label uses the <b>initial water temperature</b> (Process) and the sparge step temperature: it changes with them.</li>
-          <li><b>Hop utilisation coefficients</b> per use, applied to the Tinseth IBUs.</li>
+          <li><b>Calculation formulas</b>: <b>IBU formula</b> — Tinseth (default), Rager, Garetz (gravity and hopping-rate corrections) or Daniels (pellet utilisation table); <b>colour formula</b> — Morey (default, SRM = 1.4922 × MCU<sup>0.6859</sup>), Daniels (0.2 × MCU + 8.4) or Mosher (0.3 × MCU + 4.7); <b>FG based on mash temperature</b> switch (on): the yeast attenuation loses 1 point per °C above 66 °C and gains 1 below (5 points at most), from the average of the steps between 60 and 75 °C weighted by their time. These settings apply to all recipes. Formulas are chosen with buttons, like the units; the chosen formula is shown in brackets in Design, in the hops “IBU” header and after “Beer colour”.</li>
+          <li><b>Hop utilisation coefficients</b>: First Wort, Boil and Dry hop, applied to the IBUs and set by the brewer; defaults First Wort = 1.10, Boil = 1, Dry hop = 0. Whirlpool and Hopstand depend on the temperature entered on each hop.</li>
           <li><b>Label logo</b>: choose an image.</li>
           <li><b>Fonts</b>: Google Fonts stored in the database; <b>Import</b> (several files at once), filter, preview on hover. The interface fonts, marked with a padlock, cannot be deleted; when another font is deleted, a dialog offers a replacement font.</li>
-          <li><b>Calculations › Temperature</b>: temperature of a mix of <b>cold liquid</b> and <b>hot liquid</b>, each with its volume (L) and temperature (°C). By default: 6 L of cold liquid at −16 °C and, for the hot liquid, the fermenter wort minus 6 L at 95 °C. A cold liquid at 0 °C or below is treated as ice (it must be melted then warmed). An empty box takes the default value. The result is shown in yellow, like the electricity total. The <b>Calculations</b> and <b>Contact me</b> sections are below <b>Fonts</b>.</li>
           <li><b>Contact me</b>: the developer’s address, <code>openmaltforge@pm.me</code> (click = new message in your mail application, <b>Copy</b> = address to the clipboard), for a question, an idea or a problem.</li>
           <li><b>Units</b>: one button per quantity: gravity (SG or Plato), colour (EBC or SRM), temperature (°C or °F), volume (litre, US gallon or imperial gallon), weight (kg or pound) and carbonation (CO₂ volumes or g/L). The chosen unit applies to display and input on every screen; the database always keeps metric units (SG, EBC, °C, L, kg…), so changing the unit never alters any data. In pounds, grams (hops, ingredients, minerals, sugar) become ounces and prices are per lb / oz; per-kg quantities (mash ratio, grain displacement, retention, absorption) follow volume and weight (e.g. gal/lb). Last row, <b>Currency</b>: the currency symbol (“€” by default; empty field = “€”), shown on every screen (costs, prices, shopping list, electricity); amounts are not converted.</li>
           <li><b>To look up</b> (only shown when needed): ingredients found during an import (Brewfather / BeerSmith PDF) that are missing from the database. Each ingredient is a chip (its cross removes it; <b>Clear all</b> empties the list); an ingredient disappears by itself as soon as it exists in the database. <b>How the prompt is generated</b>: the text shown is built automatically, in the interface language (it is regenerated when you change language):
@@ -607,6 +695,8 @@
         <ul>
           <li><b>Shopping list when loading a recipe</b>: Ask (window at each loading from the library), Always empty and recalculate, or Always keep.</li>
           <li><b>Automatic filling of new recipes</b>: off by default, <b>＋ New recipe</b> creates an empty recipe; on, it is prefilled at random with malts, hops and a yeast from your databases, adjusted to the targets.</li>
+          <li><b>Generate the recipe HTML</b>: on by default; off, the HTML screen disappears from the menu and the recipes’ HTML is no longer calculated (HTML already saved is kept); turned back on, the HTML of every recipe is recalculated.</li>
+          <li><b>Water adjustment (salts and acids)</b>: on by default; off, the “Water & minerals” section disappears from Design; salts and acid no longer count (no ion contribution, no “— auto” rows, cost, stock or shopping); the salts and acid of the current recipe are cleared (target pH and lactic share go back to their defaults); turned on again, entry starts over from empty.</li>
           <li><b>Auto-save</b>: on or off, and delay in minutes (0 = after each change). When it is off, only the “Save” button writes to the database.</li>
           <li>Interface <b>language</b>: French, English, Spanish, Italian, Portuguese (a new installation starts in English). The whole interface is translated, including the prompt of the “To look up” section and this documentation (in languages other than French, the screenshots show the English interface).</li>
           <li><b>Export the database…</b>: downloads a copy <code>YYYYMMDD_openmaltforge.sqlite</code> of the displayed state.</li>

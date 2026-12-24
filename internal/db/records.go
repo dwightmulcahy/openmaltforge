@@ -111,9 +111,19 @@ func InsertRecipe(q Querier, raw json.RawMessage, enCours bool) (int64, error) {
 
 // UpsertBiblio écrit l'entrée de bibliothèque raw à la position id ; sa recette (champ recipe) est recréée.
 func UpsertBiblio(q Querier, id int, raw json.RawMessage) error {
+	return upsertWithRecipe(q, "bibliotheque", BiblioCols, id, raw)
+}
+
+// UpsertBrassin écrit le brassin raw à la position id ; sa recette figée (champ recipe) est recréée (6.16.0).
+func UpsertBrassin(q Querier, id int, raw json.RawMessage) error {
+	return upsertWithRecipe(q, "brassins", BrassinCols, id, raw)
+}
+
+// upsertWithRecipe : objet rangé dans table (colonnes cols) dont le champ recipe est une ligne de recettes.
+func upsertWithRecipe(q Querier, table string, cols []Col, id int, raw json.RawMessage) error {
 	obj, err := Ordered(raw)
 	if err != nil {
-		return fmt.Errorf("bibliothèque ligne %d : %w", id, err)
+		return fmt.Errorf("%s ligne %d : %w", table, id, err)
 	}
 	var recRaw json.RawMessage
 	for _, m := range obj {
@@ -124,7 +134,7 @@ func UpsertBiblio(q Querier, id int, raw json.RawMessage) error {
 			break
 		}
 	}
-	if _, err := q.Exec(`DELETE FROM "recettes" WHERE id = (SELECT recette_id FROM "bibliotheque" WHERE id = ?)`, id); err != nil {
+	if _, err := q.Exec(`DELETE FROM "recettes" WHERE id = (SELECT recette_id FROM "`+table+`" WHERE id = ?)`, id); err != nil {
 		return err
 	}
 	var rid any
@@ -133,24 +143,27 @@ func UpsertBiblio(q Querier, id int, raw json.RawMessage) error {
 			return err
 		}
 	}
-	vals, extra := Split(obj, BiblioCols, func(k string) bool { return k == "recipe" && recRaw != nil })
+	vals, extra := Split(obj, cols, func(k string) bool { return k == "recipe" && recRaw != nil })
 	a := append([]any{id}, vals...)
 	a = append(a, rid, EncodeExtra(extra))
 	set := []string{"recette_id=excluded.recette_id", "extra=excluded.extra"}
-	for _, c := range BiblioCols {
+	for _, c := range cols {
 		set = append(set, `"`+c.Name+`"=excluded."`+c.Name+`"`)
 	}
-	_, err = q.Exec(`INSERT INTO "bibliotheque"(id,`+ColNames(BiblioCols)+`,recette_id,extra) VALUES(?,`+Placeholders(len(BiblioCols))+`,?,?)
+	_, err = q.Exec(`INSERT INTO "`+table+`"(id,`+ColNames(cols)+`,recette_id,extra) VALUES(?,`+Placeholders(len(cols))+`,?,?)
 		ON CONFLICT(id) DO UPDATE SET `+strings.Join(set, ","), a...)
 	return err
 }
 
 // DeleteBiblioFrom supprime les entrées de bibliothèque de position ≥ id et leurs recettes.
-func DeleteBiblioFrom(q Querier, id int) error {
-	if _, err := q.Exec(`DELETE FROM "recettes" WHERE id IN (SELECT recette_id FROM "bibliotheque" WHERE id >= ?)`, id); err != nil {
+func DeleteBiblioFrom(q Querier, id int) error { return DeleteWithRecipeFrom(q, "bibliotheque", id) }
+
+// DeleteWithRecipeFrom supprime les lignes de table (bibliotheque, brassins) de position ≥ id et leurs recettes.
+func DeleteWithRecipeFrom(q Querier, table string, id int) error {
+	if _, err := q.Exec(`DELETE FROM "recettes" WHERE id IN (SELECT recette_id FROM "`+table+`" WHERE id >= ?)`, id); err != nil {
 		return err
 	}
-	_, err := q.Exec(`DELETE FROM "bibliotheque" WHERE id >= ?`, id)
+	_, err := q.Exec(`DELETE FROM "`+table+`" WHERE id >= ?`, id)
 	return err
 }
 
@@ -306,7 +319,17 @@ func writeLines(q Querier, s Spec, id int64, b *bytes.Buffer) error {
 
 // WriteBiblio écrit la bibliothèque (liste JSON).
 func WriteBiblio(q Querier, b *bytes.Buffer) error {
-	rows, err := q.Query(`SELECT ` + ColNames(BiblioCols) + `,recette_id,extra FROM "bibliotheque" ORDER BY id`)
+	return writeWithRecipe(q, "bibliotheque", BiblioCols, b)
+}
+
+// WriteBrassins écrit les brassins (liste JSON, 6.16.0).
+func WriteBrassins(q Querier, b *bytes.Buffer) error {
+	return writeWithRecipe(q, "brassins", BrassinCols, b)
+}
+
+// writeWithRecipe : lignes de table (colonnes cols), avec leur recette dans le champ recipe.
+func writeWithRecipe(q Querier, table string, cols []Col, b *bytes.Buffer) error {
+	rows, err := q.Query(`SELECT ` + ColNames(cols) + `,recette_id,extra FROM "` + table + `" ORDER BY id`)
 	if err != nil {
 		return err
 	}
@@ -317,8 +340,8 @@ func WriteBiblio(q Querier, b *bytes.Buffer) error {
 	}
 	var es []entry
 	for rows.Next() {
-		e := entry{vals: make([]any, len(BiblioCols))}
-		ptr := make([]any, len(BiblioCols)+2)
+		e := entry{vals: make([]any, len(cols))}
+		ptr := make([]any, len(cols)+2)
 		for i := range e.vals {
 			ptr[i] = &e.vals[i]
 		}
@@ -340,7 +363,7 @@ func WriteBiblio(q Querier, b *bytes.Buffer) error {
 		}
 		w := ObjWriter{B: b}
 		w.Begin()
-		if err := w.Cols(BiblioCols, e.vals); err != nil {
+		if err := w.Cols(cols, e.vals); err != nil {
 			return err
 		}
 		if e.rid.Valid {

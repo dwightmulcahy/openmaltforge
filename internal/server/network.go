@@ -21,6 +21,9 @@ type NetworkOptions struct {
 	Diagnostics  http.Handler
 }
 
+// networkHeader marks authenticated network-mode responses for the interface.
+const networkHeader = "X-OpenMaltForge-Network"
+
 func normalizeHost(host string) string {
 	if h, _, err := net.SplitHostPort(host); err == nil {
 		host = h
@@ -81,6 +84,8 @@ func (s *Server) NetworkHandler(options NetworkOptions) (http.Handler, error) {
 			http.Error(w, "Authentication required", http.StatusUnauthorized)
 			return
 		}
+		// Lets the interface hide desktop-only actions such as email.
+		w.Header().Set(networkHeader, "1")
 		if r.URL.Path == "/admin" || r.URL.Path == "/api/admin/logs" {
 			if options.Diagnostics == nil {
 				http.NotFound(w, r)
@@ -91,7 +96,7 @@ func (s *Server) NetworkHandler(options NetworkOptions) (http.Handler, error) {
 		}
 		// Server-side desktop actions and lifecycle controls are not remote APIs.
 		switch r.URL.Path {
-		case "/api/don", "/api/bye", "/api/import":
+		case "/api/don", "/api/bye", "/api/import", "/api/mail":
 			http.Error(w, "Unavailable in network mode", http.StatusForbidden)
 			return
 		}

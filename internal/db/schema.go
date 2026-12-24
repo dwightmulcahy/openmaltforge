@@ -82,6 +82,10 @@ var RecipeLists = []Spec{
 var BiblioCols = []Col{t("id", "ident"), t("name", "nom"), t("style", "style"), t("date", "date"), r("vol", "volume_l"),
 	t("brasseur", "brasseur"), r("imp", "importee")}
 
+// BrassinCols : brassin (6.16.0) ; son champ « recipe » (copie figée de la recette) est une ligne de recettes.
+var BrassinCols = []Col{t("id", "ident"), t("rid", "recette_ident"), t("name", "nom"), t("style", "style"), t("statut", "statut"),
+	t("date", "date"), t("embou", "date_embouteillage"), r("vol", "volume_l")}
+
 // HtmlCols : rendu HTML d'une recette de la bibliothèque.
 var HtmlCols = []Col{t("id", "ident"), t("name", "nom"), t("date", "date"), t("code", "code")}
 

@@ -24,6 +24,7 @@ function rvRows(R, c) {
     x =>
       `<tr><td>${hh(x.n)}${miss('ings', bxIngBase(x.n))}</td><td class="r">${x.g === '' || x.g == null ? '–' : gF(x.g, 1)}</td></tr>`
   );
+  coldFix(R);
   const mash = (R.mash || [])
     .filter(r => r.t !== '' && r.t != null)
     .map(
@@ -48,8 +49,8 @@ function rvHtml(b) {
   const meta = [
     b.style ? hh(String(b.style).replace(/^\d+[A-Za-z]?\s+/, '')) : '',
     b.brasseur ? '👤 ' + hh(b.brasseur) : '',
-    R.date ? '📅 ' + fd(R.date) : '',
-    R.embou ? '🍾 Embouteillée le ' + fd(R.embou) : '',
+    recDt(R).date ? '📅 ' + fd(recDt(R).date) : '',
+    recDt(R).embou ? '🍾 Embouteillée le ' + fd(recDt(R).embou) : '',
     R.imp ? '<span class="rvi">🔒 Importée de ' + hh((R.impd && R.impd.src) || 'Beer.xml') + '</span>' : ''
   ]
     .filter(Boolean)

@@ -63,6 +63,21 @@ def js_counts(report, root):
     return covered, total
 
 
+def js_gaps(report, root, limit=40):
+    """Largest unexecuted JavaScript ranges as (size, file, first line, last line)."""
+    gaps = []
+    for name, entry in report["files"].items():
+        # Offsets are UTF-16 code units, so slice the encoded source.
+        source = (root / name).read_bytes().decode("utf-8").encode("utf-16-le")
+        previous = 0
+        for a, b in [*entry["ranges"], [entry["total"], entry["total"]]]:
+            if a > previous:
+                line = lambda offset: source[: offset * 2].decode("utf-16-le", "ignore").count("\n") + 1
+                gaps.append((a - previous, name, line(previous), line(a)))
+            previous = b
+    return sorted(gaps, reverse=True)[:limit]
+
+
 def meets_threshold(covered, total):
     return 0 < total and 0 <= covered <= total and covered * 100 >= MINIMUM * total
 
@@ -85,7 +100,12 @@ def main():
         print(f"Invalid coverage report: {exc}")
         return 1
     print(f"Overall {label}: {100 * covered / total:.2f}% ({covered}/{total}); minimum {MINIMUM}%")
-    return int(not meets_threshold(covered, total))
+    passed = meets_threshold(covered, total)
+    if args.js and not passed:
+        print("Largest uncovered ranges:")
+        for size, name, first, last in js_gaps(json.loads(args.js.read_text()), args.root):
+            print(f"  {size:6} {name}:{first}-{last}")
+    return int(not passed)
 
 
 if __name__ == "__main__":

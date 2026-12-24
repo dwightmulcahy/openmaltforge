@@ -181,7 +181,7 @@ const WSTYN = {
   roggenbier: [50, 150, 0, 30, 0, 150, 50, 100, 50, 100, 0, 250],
   sahti: [50, 150, 0, 50, 0, 50, 50, 100, 50, 150, 0, 50]
 };
-/* minéraux de l'eau : dans la base Ingrédients (prix par gramme) ; ils apparaissent dans la section « Ingrédients & consommables » de la conception */
+/* anciens minéraux (ions purs, avant 6.15.21) : ne servent plus qu'à la migration minI1 (consommables → ingrédients) */
 const WMINS = [
   'Minéral Ca (g)|Sel minéral|0|Eau de brassage|0.05',
   'Minéral Mg (g)|Sel minéral|0|Eau de brassage|0.1',
@@ -190,7 +190,26 @@ const WMINS = [
   'Minéral SO4 (g)|Sel minéral|0|Eau de brassage|0.02',
   'Minéral HCO3 (g)|Sel minéral|0|Eau de brassage|0.01'
 ];
-SEED.ings += '\n' + WMINS.join('\n');
+/* 6.15.21 : sels de brassage (kit moneaudebrassage) — clé, nom dans la base Ingrédients, mg d'ion par g de sel dans 1 L
+   (formes usuelles : CaSO4·2H2O, CaCl2·2H2O, MgSO4·7H2O ; CaCO3 compté dissous à 100 %, exprimé en HCO3 ; le K du KCl
+   n'est pas suivi) */
+const SALTS = [
+  ['gypse', 'Sulfate de calcium (gypse)', { ca: 232.8, so4: 557.9 }],
+  ['cacl2', 'Chlorure de calcium', { ca: 272.6, cl: 482.3 }],
+  ['epsom', 'Sulfate de magnésium (Epsom)', { mg: 98.6, so4: 389.7 }],
+  ['nacl', 'Chlorure de sodium', { na: 393.4, cl: 606.6 }],
+  ['kcl', 'Chlorure de potassium', { cl: 475.6 }],
+  ['nahco3', 'Bicarbonate de sodium', { na: 273.7, hco3: 726.3 }],
+  ['caco3', 'Carbonate de calcium', { ca: 400.4, hco3: 1219.3 }]
+];
+/* 6.15.22 : acides du kit — clé, nom en base Ingrédients (stock et prix en g), densité (g/ml), teneur (masse),
+   masse molaire, pKa (lactique : 1 proton ; phosphorique : 3 pKa, seuls les 2 premiers comptent au pH d'empâtage) */
+const ACIDS = [
+  ['lac', 'Acide lactique 80 %', 1.2, 0.8, 90.08, [3.86]],
+  ['pho', 'Acide phosphorique 75 %', 1.58, 0.75, 97.995, [2.15, 7.2, 12.35]]
+];
+const SALTL = [...SALTS, ...ACIDS].map(([, n]) => n + '|' + (n.startsWith('Acide') ? 'Acide' : 'Sel minéral') + '|0|Eau de brassage|0');
+SEED.ings += '\n' + SALTL.join('\n');
 
 /* Ratio SO4/Cl par style (source : moneaudebrassage.fr, ratioSo4Cl) */
 const WRAT = {
@@ -310,3 +329,15 @@ const WRAT = {
     roggenbier: 1.5,
     sahti: 0.5
   };
+/* 6.15.32 : sucres de la base Ingrédients [nom, potentiel (L°/kg), part fermentescible (%)] — 1 PPG = 8,345 L°/kg ;
+   un sucre se dissout entièrement (pas de rendement de brassage) ; lactose et maltodextrine ne fermentent pas */
+const SUGARS = [
+  ['Sucre blanc', 384, 100],
+  ['Dextrose', 350, 100],
+  ['Sucre candi', 380, 100],
+  ['Miel', 290, 95],
+  ['Lactose', 292, 0],
+  ['Maltodextrine', 334, 0],
+  ['Cassonade blonde', 384, 100] /* 6.15.34 */,
+  ['Cassonade brune', 384, 100]
+];

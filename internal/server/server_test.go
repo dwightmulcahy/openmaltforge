@@ -2,7 +2,9 @@ package server
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -209,6 +211,35 @@ func sqliteFile(t *testing.T, stmts ...string) []byte {
 	return b
 }
 
+// 6.17.1 : base importée impossible à rouvrir → base précédente remise en place, serveur utilisable, message clair.
+func TestImportNonRouvert(t *testing.T) {
+	dir := t.TempDir()
+	_, ts := newServer(t, dir)
+	do(t, "PUT", ts.URL+"/api/etat", []byte(etat), w1)
+	n := 0
+	openDB = func(p string) (*sql.DB, error) {
+		if n++; n == 1 {
+			return nil, errors.New("disque illisible")
+		}
+		return db.Open(p)
+	}
+	defer func() { openDB = db.Open }()
+	imp := map[string]string{"X-OpenMaltForge": "1"}
+	ok := sqliteFile(t, `create table malt(id integer primary key,nom text,donnees text)`,
+		`insert into malt(nom,donnees) values('Importé','{"name":"Importé"}')`)
+	r, b := do(t, "POST", ts.URL+"/api/import", ok, imp)
+	if r.StatusCode != 500 || !strings.Contains(string(b), "la base précédente est conservée") {
+		t.Errorf("import : %d %s", r.StatusCode, b)
+	}
+	r, b = do(t, "GET", ts.URL+"/api/etat", nil, nil)
+	if r.StatusCode != 200 || !strings.Contains(string(b), "Pilsen") || strings.Contains(string(b), "Importé") {
+		t.Errorf("base précédente non rétablie : %d %s", r.StatusCode, b)
+	}
+	if r, b = do(t, "PUT", ts.URL+"/api/etat", []byte(etat), w1); r.StatusCode >= 300 {
+		t.Errorf("enregistrement après import raté : %d %s", r.StatusCode, b)
+	}
+}
+
 func TestImport(t *testing.T) {
 	dir := t.TempDir()
 	_, ts := newServer(t, dir)
@@ -357,5 +388,34 @@ func TestPolices(t *testing.T) {
 	d.Close()
 	if v != "data:font/woff2;base64,AAECAw==" {
 		t.Errorf("police dans l'export : %q", v)
+	}
+}
+
+// 6.16.3 : /api/mail écrit les fichiers (noms nettoyés) dans <dossier>/envois/<date>/ puis ouvre le logiciel de mail.
+func TestMail(t *testing.T) {
+	dir := t.TempDir()
+	_, ts := newServer(t, dir)
+	var subj string
+	var got []string
+	MailTo = func(s string, f []string) error { subj, got = s, f; return nil }
+	defer func() { MailTo = desktop.MailTo }()
+	body := []byte(`{"sujet":"Recette : Ambera","fichiers":[{"nom":"Ambera.xml","b64":"PGE+PC9hPg=="},{"nom":"../x/A:b.json","b64":"e30="}]}`)
+	if r, _ := do(t, "POST", ts.URL+"/api/mail", body, nil); r.StatusCode != 403 {
+		t.Errorf("sans en-tête : %d", r.StatusCode)
+	}
+	r, b := do(t, "POST", ts.URL+"/api/mail", body, map[string]string{"X-OpenMaltForge": "1"})
+	if r.StatusCode != 200 {
+		t.Fatalf("envoi : %d %s", r.StatusCode, b)
+	}
+	if subj != "Recette : Ambera" || len(got) != 2 || filepath.Base(got[1]) != "A_b.json" {
+		t.Fatalf("appel : %q %v", subj, got)
+	}
+	for i, want := range []string{"<a></a>", "{}"} {
+		if c, err := os.ReadFile(got[i]); err != nil || string(c) != want || !strings.HasPrefix(got[i], filepath.Join(dir, "envois")) {
+			t.Errorf("fichier %s : %q %v", got[i], c, err)
+		}
+	}
+	if r, _ := do(t, "POST", ts.URL+"/api/mail", []byte(`{"fichiers":[{"nom":"..","b64":"e30="}]}`), map[string]string{"X-OpenMaltForge": "1"}); r.StatusCode != 400 {
+		t.Errorf("nom invalide : %d", r.StatusCode)
 	}
 }

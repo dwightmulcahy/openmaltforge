@@ -22,6 +22,13 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8
 /* clé interne (ic('clé'), FAMAP) → nom de l'icône Lucide */
 const NAMES = {
   lock: 'lock',
+  bell: 'bell' /* 6.16.17 : rappels du déroulé du brassin */,
+  timer: 'timer' /* 6.16.17 : minuteur libre du déroulé */,
+  pause: 'pause' /* 6.16.4 : déroulé du brassin */,
+  fwd: 'skip-forward',
+  bwd: 'skip-back',
+  stop: 'square',
+  eraser: 'eraser' /* 6.15.25 : Eau & minéraux, vider le champ d'un sel */,
   /* 6.15.6 : icônes du menu */
   nconc: 'pencil-ruler',
   nlib: 'library',
@@ -56,6 +63,7 @@ const NAMES = {
   xmark: 'x',
   check: 'check',
   rotate: 'rotate-cw',
+  rotccw: 'rotate-ccw',
   warn: 'triangle-alert',
   clipboard: 'clipboard',
   folder: 'folder-open',
